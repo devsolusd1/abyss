@@ -102,7 +102,7 @@ and keeps no part of the fee; one that had not graduated follows the one curve, 
     ten seconds per address): the reader fetches one transaction every 1.3 s, newest first, and keeps them in
     localStorage, so a coin page fills in its trades as they come and a reload needs only the new ones.
 - `site/prototypes`: the design rounds; `round7` is the black hole.
-- `api/` and `server/`: the site's own server, two Vercel functions.
+- `api/` and `server/`: the site's own server, Vercel functions.
   - `/api/rpc?cluster=…` passes the pages' JSON-RPC calls to the cluster's node, so a paid node's key never reaches a
     browser. Only the calls the site makes pass, one at a time (the site sends no batches), and `getProgramAccounts`
     only as the site asks for the coin list; transactions only with an instruction for the pool program and every
@@ -121,7 +121,13 @@ and keeps no part of the fee; one that had not graduated follows the one curve, 
     fails), kept 30 s.
   - `/api/birth?cluster=…&pool=…` gives a coin's launch, its first ten buyers (or seats in its opening batch) and, for each, the wallet that sent it
     its first SOL before the buy, one hop, with the transaction (facts only; kept an hour once there are ten).
-  - `node server/check.mjs` checks them all against fake nodes.
+  - `/api/launch-files?cluster=…` stores a coin's image and metadata on IPFS, through Pinata, before its launch is sent:
+    the page posts the signed launch transaction with the two files, and they are pinned only when that transaction is
+    one launch of the pool program, carries this metadata's address, is signed by its wallet, and would land as the
+    cluster's node simulates it. Asked with GET, it says whether that is set up (`ready`).
+  - `/ipfs/<cid>` (`/api/ipfs` behind it) serves those files to anyone, each checked against its CID, and the edge
+    keeps them for good: a coin's metadata address is `https://www.noxdex.fun/ipfs/<cid>`.
+  - `node server/check.mjs` checks them all against fake nodes (and a fake Pinata).
 
 ## The node's address
 
@@ -133,6 +139,22 @@ The paid path asks for ten transactions per JSON-RPC batch; a node that refuses 
 for the next ten minutes, and `RPC_BATCH=0` makes that the rule.
 When the program is on mainnet, its id goes in `site/net.js` and `server/config.mjs` (or `PROGRAM_MAINNET`):
 `programs/deploy/set-program.mjs mainnet <id>` shows the change, and writes it with `WRITE=1`.
+
+## The coins' images and metadata
+
+They are stored on IPFS in a Pinata account, whose two settings the server reads from the environment, never from a file
+in git (on Vercel and on this machine as above):
+
+- `PINATA_JWT`: an API key of the account, made with the one permission to write files (`org:files:write`), so it can
+  neither list nor delete them.
+- `PINATA_GATEWAY`: the host name of the account's dedicated gateway, like `something-123.mypinata.cloud` (with or without
+  `https://`). It is left restricted, as Pinata makes it: it serves only what the account pinned. Nobody sees it: the
+  files are read through `/ipfs/<cid>`.
+
+Without both, `/api/launch-files` says it is not ready and stores nothing, and `/ipfs` serves nothing. An image is at
+most 256 KB (one IPFS block, so its CID is its plain sha-256) and is a PNG, JPEG, GIF or WebP; the metadata is JSON of at
+most 4 KB. The addresses in it are always on www.noxdex.fun, wherever the site runs: a coin launched from a preview or
+from this machine keeps its files in the same account, and only a deployed site with the same settings serves them there.
 
 ## Run the site
 

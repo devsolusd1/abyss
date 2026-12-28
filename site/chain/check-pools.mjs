@@ -292,7 +292,7 @@ head("4. what the pages ask for");
   line(/num\(pools\.readAt\)/.test(html) && /allCoins = num\(pools\.total\)/.test(html) && /Math\.max\(n, allCoins\)/.test(html) && !/read from ' \+ N\.place \+ ' just now/.test(html),
     "the board dates its status by when the pools were read (readAt), and counts every coin in its title (total)");
   const coinHtml = page("coin.html"), coin = asks(coinHtml);
-  line(coin.length === 1 && /^\{\s*limit:\s*1,\s*sort:\s*'volume'\s*\}$/.test(coin[0]) && !/pools\.sort\(/.test(coinHtml) && /if \(!pools\.total\)/.test(coinHtml) && /'the busiest coin on '/.test(coinHtml),
+  line(coin.length === 1 && /^\{\s*limit:\s*1,\s*sort:\s*'volume'\s*\}$/.test(coin[0]) && !/pools\.sort\(/.test(coinHtml) && /if \(!pools\.total\)/.test(coinHtml) && /'the busiest coin · /.test(coinHtml),
     `a coin's page with no coin named asks for the one most traded (${coin.join(" ") || "no call"}), sorts nothing itself, says "no coins" by the total, and calls it the busiest coin`);
 }
 

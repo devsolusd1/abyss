@@ -44,7 +44,7 @@ const CONFIG = {
   getRecentPrioritizationFees: [],                       // only a list of accounts, no settings
 };
 const MAX_BODY = 32 * 1024;
-const MAX_TX = 1700;                                     // base64 of the largest transaction (1232 bytes) is 1644
+export const MAX_TX = 1700;                              // base64 of the largest transaction (1232 bytes) is 1644
 const MAX_ANSWER = 4 * 1024 * 1024;                      // Vercel answers up to about 4.5 MB
 const KEEP_ANSWER = 256 * 1024;                          // only answers this small are kept
 const SHARED_MS = 3000;                                  // how long the program's account list is shared
@@ -108,38 +108,48 @@ const ALLOWED = (cluster) => [cluster.program, COMPUTE_BUDGET, ATA_PROGRAM].map(
 const WALLET_ADDS = ["L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95", "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"].map(addressBytes);
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
-/** The programs a serialized transaction's instructions go to (legacy or v0), as base58, or null when it does not parse. */
-export function programsOf(b64) {
+/**
+ * A serialized transaction (legacy or v0) taken apart, or null when it does not parse: { signatures, message (the bytes
+ * they sign), required (how many the message asks for, from its first keys), keys, instructions ({ program, data }, the
+ * program as one of the keys), v0, rest (what follows the instructions: a v0 message's table lookups, nothing in a
+ * legacy one) }.
+ */
+export function parseTx(b64) {
   try {
     const b = Buffer.from(b64, "base64");
     let at = 0;
     const byte = () => { if (at >= b.length) throw new Error("short"); return b[at++]; };
     const shortVec = () => { let n = 0; for (let shift = 0; shift < 21; shift += 7) { const x = byte(); n |= (x & 0x7f) << shift; if (!(x & 0x80)) return n; } throw new Error("long"); };
-    const skip = (n) => { at += n; if (at > b.length) throw new Error("short"); };
-    skip(64 * shortVec());                               // signatures
-    if (b[at] & 0x80) { if ((b[at] & 0x7f) !== 0) return null; at++; }   // a versioned message: only v0
-    skip(3);                                             // header
+    const take = (n) => { const from = at; at += n; if (at > b.length) throw new Error("short"); return b.subarray(from, at); };
+    const signatures = [];
+    for (let i = shortVec(); i > 0; i--) signatures.push(take(64));
+    const message = b.subarray(at), v0 = Boolean(b[at] & 0x80);
+    if (v0) { if ((b[at] & 0x7f) !== 0) return null; at++; }   // a versioned message: only v0
+    const required = take(3)[0];                         // header
     const keys = [];
-    for (let i = shortVec(); i > 0; i--) { if (keys.length >= 64) return null; keys.push(b.subarray(at, at + 32)); skip(32); }
-    skip(32);                                            // recent blockhash
-    const used = [];
+    for (let i = shortVec(); i > 0; i--) { if (keys.length >= 64) return null; keys.push(take(32)); }
+    take(32);                                            // recent blockhash
+    const instructions = [];
     for (let i = shortVec(); i > 0; i--) {
-      if (used.length >= 64) return null;
+      if (instructions.length >= 64) return null;
       const p = byte();
       if (p >= keys.length) return null;                 // a program id must be one of the message's own keys
-      used.push(p);
-      skip(shortVec());                                  // account indexes
-      skip(shortVec());                                  // data
+      take(shortVec());                                  // account indexes
+      instructions.push({ program: keys[p], data: take(shortVec()) });
     }
-    return used.map((p) => base58(keys[p]));
+    return { signatures, message, required, keys, instructions, v0, rest: b.subarray(at) };
   } catch { return null; }
+}
+/** The programs a serialized transaction's instructions go to (legacy or v0), as base58, or null when it does not parse. */
+export function programsOf(b64) {
+  return parseTx(b64)?.instructions.map((i) => base58(i.program)) ?? null;
 }
 /**
  * True when an instruction of the transaction goes to the pool program and every other one to one of the site's
  * programs or to one a wallet adds (WALLET_ADDS). A compute budget or an account opening alone is not the site's:
  * every transaction it makes calls the pool program.
  */
-function onlyOurs(b64, cluster) {
+export function onlyOurs(b64, cluster) {
   const programs = programsOf(b64);
   if (!programs || !programs.length) return false;
   const allowed = ALLOWED(cluster), pool = addressBytes(cluster.program);

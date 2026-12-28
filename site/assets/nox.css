@@ -75,6 +75,21 @@ p { margin: 0; }
 .btn.ghost:focus-visible { box-shadow: none; }
 .btn.ghost:focus-visible::before { box-shadow: inset 0 0 0 2px var(--f-bg), inset 0 0 0 4px var(--f-yellow); }
 
+/* ---------- hold to confirm: an outlined pixel button that a yellow fill crosses while it is held (assets/hold.js moves
+   it). .ready it can be held, .busy the page is working, :disabled it cannot ---------- */
+.hold-b { --s: 3px; --edge: var(--f-line2); position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; width: 100%; height: 54px; margin-top: 16px; background: var(--edge); clip-path: var(--step); color: var(--f-cream); font: 850 13px/14px var(--f-head); font-stretch: 125%; text-transform: uppercase; letter-spacing: .06em; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.hold-b::before { content: ''; position: absolute; inset: 2px; background: var(--f-bg); clip-path: var(--step); z-index: -1; }
+.hold-b i { position: absolute; inset: 0; overflow: hidden; background: var(--f-yellow); color: var(--f-bg); font-style: normal; transform: translateX(-100%); pointer-events: none; }
+.hold-b i b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: inherit; transform: translateX(100%); }
+.hold-b.holding i, .hold-b.holding i b { will-change: transform; }
+.hold-b.ready, .hold-b.connect:not(:disabled):hover { --edge: var(--f-yellow); }
+.hold-b.busy::before { background: var(--f-deep); }
+.hold-b:disabled { cursor: default; }
+.hold-b:disabled:not(.busy) { --edge: var(--f-line); color: var(--f-mute); }
+/* keyboard focus, inside the pixel corners (they clip an outline): a yellow edge, a dark line, a yellow line */
+.hold-b:focus-visible { --edge: var(--f-yellow); }
+.hold-b:focus-visible::before { box-shadow: inset 0 0 0 2px var(--f-bg), inset 0 0 0 4px var(--f-yellow); }
+
 /* ---------- outlined pixel cards: .card (a 2px line, the ground inside) ---------- */
 .card { --s: 4px; position: relative; isolation: isolate; background: var(--f-line); clip-path: var(--step); padding: 22px 22px 24px; }
 .card::before { content: ''; position: absolute; inset: 2px; background: var(--card-bg, var(--f-bg)); clip-path: var(--step); z-index: -1; }

@@ -326,7 +326,7 @@ head("9. what the pages count for the network");
   }
   // a guard on a number older than the priority fee: it fails only if the Max keeps less, or the cap grows
   const keep = BigInt((COIN.match(/var keep = (\d+)n/) ?? [])[1] ?? -1);
-  const rentAta = Number((LAUNCH.match(/RENT_ATA = (\d+)/) ?? [])[1]);
+  const rentAta = Number(ctx.RENT_ATA);                    // launch.html's, run above
   line(Number(keep) >= rentAta + 5000 + MAX, `coin.html's Max still keeps enough back, ${Number(keep) / 1e9} SOL: the token account (${rentAta}), the fee (5000) and the priority fee at its most (${MAX})`);
 }
 

@@ -1265,12 +1265,16 @@ export async function simulate(built, feePayer) {
   return { ok: !sim.value.err, logs: sim.value.logs ?? [], units: sim.value.unitsConsumed, error: sim.value.err && explain(sim.value, built.tx) };
 }
 
-/** Has the wallet sign, sends, and waits for confirmation. Returns the signature. */
-export async function send(built, wallet) {
+/**
+ * Has the wallet sign, sends, and waits for confirmation. Returns the signature. `before(raw)`, when given, runs once
+ * the wallet has signed and before anything is sent, on the bytes to be sent: if it throws, nothing is.
+ */
+export async function send(built, wallet, { before } = {}) {
   const height = await prepare(built, wallet.publicKey);
   const signed = await wallet.signTransaction(built.tx);
   const raw = signed.serialize();
   const signature = base58(signed.signature);
+  if (before) await before(raw);
   try {
     await conn().sendRawTransaction(raw, { skipPreflight: false });
   } catch (err) {
@@ -1394,6 +1398,8 @@ export function explain(errorOrSim, tx) {
   if (text.includes("ComputationalBudgetExceeded")) return "It needs more compute than this site set aside for it";
   // a fee payer with no lamports has no account at all
   if (text.includes("AccountNotFound")) return "This wallet has no SOL yet, and it needs a little for the network fee";
+  // the transaction's blockhash is read before the wallet opens, and lasts about a minute
+  if (/blockhash ?not ?found/i.test(text)) return "The wallet's approval ran out of time (it lasts about a minute), so nothing was sent: try again";
   return "The transaction would fail";
 }
 

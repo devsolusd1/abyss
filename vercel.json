@@ -1,5 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "site",
-  "cleanUrls": true
+  "cleanUrls": true,
+  "functions": { "api/launch-files.mjs": { "maxDuration": 60 } },
+  "rewrites": [{ "source": "/ipfs/:cid", "destination": "/api/ipfs?cid=:cid" }]
 }

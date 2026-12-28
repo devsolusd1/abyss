@@ -1,7 +1,8 @@
 // Serves this folder for local previews: `node dex/site/serve.mjs [port]`, on this machine only (HOST=0.0.0.0 to open
-// it to the network). `/x` falls back to `/x.html`, and folders to their index.html. /api/rpc, /api/history, /api/pools, /api/price and /api/birth run the
-// same code as on Vercel (../server), with the node's address from the environment or from ../.env.local
-// (RPC_URL_DEVNET=…; git ignores it), never sent to the page.
+// it to the network). `/x` falls back to `/x.html`, and folders to their index.html. /api/rpc, /api/history, /api/pools, /api/price, /api/birth,
+// /api/launch-files and /api/ipfs (/ipfs/<cid> too) run the same code as on Vercel (../server), with the node's address
+// and the image host's settings from the environment or from ../.env.local (RPC_URL_DEVNET=…; git ignores it), never
+// sent to the page.
 
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
@@ -13,6 +14,7 @@ import { handleHistory } from "../server/history.mjs";
 import { handlePrice } from "../server/price.mjs";
 import { handleBirth } from "../server/birth.mjs";
 import { handlePools } from "../server/pools.mjs";
+import { handleLaunchFiles, handleIpfs, MAX_POST } from "../server/files.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const port = Number(process.argv[2] ?? 4900);
@@ -24,15 +26,15 @@ try {
     if (m && !(m[1] in process.env)) env[m[1]] = m[2].replace(/^(["'])(.*)\1$/, "$2");   // quotes around a value are not part of it
   }
 } catch { /* no local settings: devnet uses the public node */ }
-const API = { "/api/rpc": handleRpc, "/api/history": handleHistory, "/api/price": handlePrice, "/api/birth": handleBirth, "/api/pools": handlePools };
-const MAX_BODY = 64 * 1024;
+const API = { "/api/rpc": handleRpc, "/api/history": handleHistory, "/api/price": handlePrice, "/api/birth": handleBirth, "/api/pools": handlePools, "/api/launch-files": handleLaunchFiles, "/api/ipfs": handleIpfs };
+const MAX_BODY = 64 * 1024, MAX_BODIES = { "/api/launch-files": MAX_POST };   // a launch's image comes in its call
 
-/** A Node request as a web Request, through one of the API handlers, and back. */
-async function api(handler, req, res) {
+/** A Node request with a body of at most `max` bytes as a web Request, through one of the API handlers, and back. */
+async function api(handler, req, res, max = MAX_BODY) {
   try {
     const chunks = [];
     let size = 0;
-    for await (const c of req) { size += c.length; if (size > MAX_BODY) { res.writeHead(413).end(); return; } chunks.push(c); }
+    for await (const c of req) { size += c.length; if (size > max) { res.writeHead(413).end(); return; } chunks.push(c); }
     const body = chunks.length ? Buffer.concat(chunks) : undefined;
     const headers = new Headers();
     for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
@@ -67,7 +69,8 @@ async function resolve(path) {
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
-    if (API[url.pathname]) { await api(API[url.pathname], req, res); return; }
+    if (API[url.pathname]) { await api(API[url.pathname], req, res, MAX_BODIES[url.pathname]); return; }
+    if (url.pathname.startsWith("/ipfs/")) { await api(handleIpfs, req, res); return; }   // vercel.json's rewrite
     const path = normalize(join(root, decodeURIComponent(url.pathname)));
     if (!path.startsWith(root)) {
       res.writeHead(403).end();

@@ -72,6 +72,7 @@
   net.poolsUrl = viaServer ? `${origin}/api/pools?cluster=${net.cluster}` : "";   // every pool, read once for every visitor
   net.priceUrl = viaServer ? `${origin}/api/price` : "";           // SOL in dollars, for the charts
   net.birthUrl = viaServer ? `${origin}/api/birth?cluster=${net.cluster}` : "";   // a coin's launch and first buyers
+  net.filesUrl = viaServer ? `${origin}/api/launch-files?cluster=${net.cluster}` : "";   // where a launch's image and words are stored
   net.ready = Boolean(net.rpcUrl && net.program);
   net.say = (onTest, onMain) => (net.test ? onTest : onMain);
   window.NET = net;

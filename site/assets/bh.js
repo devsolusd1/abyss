@@ -355,7 +355,7 @@ function still(cv, o) {
 function live(cv, o) {
   o = o || {};
   var lk = o.look || look(), st = o.state || stateOf({}), w = o.w || 168, hh = o.h || 92, base = o.theta || 1.43, rock = o.rock !== false;
-  var hole = new Hole(cv, { w: w, h: hh, span: lk.span, rOut: rAt(lk, progress(st)), theta: base, glow: lk.heat * (st.graduated ? 1.12 : 1), jet: st.graduated ? 1 : 0 });
+  var hole = new Hole(cv, { w: w, h: hh, span: lk.span, rOut: rAt(lk, progress(st)), theta: base, glow: lk.heat * (st.graduated ? 1.12 : 1), jet: st.graduated ? 1 : 0, stars: o.stars, clear: o.clear });
   var ctl = { hole: hole, look: lk, state: st, shown: st.realSol, graduated: st.graduated, busy: false };
   var queue = [], clock = 0, leanGoal = 0, leanNow = 0, jetGoal = ctl.graduated ? 1 : 0, gradWaiting = false, loop = null;
   var seq = 0, gradSeq = 0;                          // every clump is numbered; a graduation waits for those up to gradSeq

@@ -1,4 +1,4 @@
-// Checks the site's server (rpc.mjs, history.mjs, price.mjs, birth.mjs, pools.mjs) against fake nodes on this machine.
+// Checks the site's server (rpc.mjs, history.mjs, price.mjs, birth.mjs, pools.mjs, files.mjs) against fake nodes on this machine.
 // Nothing touches a real cluster.
 //
 //   node server/check.mjs        (from the repo root; site/chain must have its node_modules, for a real transaction)
@@ -1413,6 +1413,351 @@ function makeSigs(n, tag) {
   }
   Date.now = realNow;
   listNode.close();
+}
+
+/* ---------- a launch's image and metadata: /api/launch-files and /ipfs ---------- */
+// fetch itself is a fake here (the node, Pinata's uploads and its gateway): nothing leaves this process
+{
+  const { handleLaunchFiles, handleIpfs, rawCid, FILES_BASE, MAX_IMAGE, MAX_META, MAX_POST } = await import("./files.mjs");
+  const require = createRequire(new URL("../site/chain/package.json", import.meta.url));
+  const Chain = require("../vendor/chain.js");
+  const web3 = require("@solana/web3.js");
+  const KEY = "head.not-a-real-key.sign", GATE = "test-gate-177.mypinata.cloud", NODE = "https://node.example/?api-key=node-secret";
+  const FENV = { RPC_URL_DEVNET: NODE, PINATA_JWT: KEY, PINATA_GATEWAY: GATE };
+  const realFetch = globalThis.fetch, realNow = Date.now, realError = console.error, realTimeout = globalThis.setTimeout;
+  let wallet = web3.Keypair.generate();
+  let shift = 0;
+  const said = [];                                       // every answer's text and every line logged, looked over at the end
+  Date.now = () => realNow() + shift;
+  console.error = (...a) => said.push(a.map((x) => x?.stack ?? String(x)).join(" "));
+
+  // sims: what the node was asked to simulate, uploads: what Pinata was sent, reads: what its gateway was asked; order:
+  // all three as they came. sim, upload and gate answer in place of the usual (an upload stored under its CID, a file
+  // served when the account has it, the 403 of a restricted gateway otherwise)
+  const w = { sims: [], uploads: [], reads: [], order: [], stored: new Map(), sim: null, upload: null, gate: null };
+  const zero = () => { w.sims = []; w.uploads = []; w.reads = []; w.order = []; w.sim = w.upload = w.gate = null; };
+  const quiet = () => !w.sims.length && !w.uploads.length;
+  const asJson = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  const never = (init) => new Promise((ok, no) => init.signal.addEventListener("abort", () => no(init.signal.reason)));
+  const config = Buffer.concat([createHash("sha256").update("account:Config").digest().subarray(0, 8), Buffer.alloc(96, 7), Buffer.alloc(8), Buffer.from([100, 0, 0x88, 0x13, 1, 255])]);
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    if (u.host === "node.example") {
+      const c = JSON.parse(init.body);
+      if (c.method === "getAccountInfo") return asJson({ jsonrpc: "2.0", id: c.id, result: { context: { slot: 1 }, value: { owner: PROGRAM, lamports: 1, data: [config.toString("base64"), "base64"], executable: false, rentEpoch: 0 } } });
+      if (c.method !== "simulateTransaction") throw new Error(`the node was asked ${c.method}`);
+      w.sims.push(c.params); w.order.push("sim");
+      return w.sim ? w.sim(c, init) : asJson({ jsonrpc: "2.0", id: c.id, result: { context: { slot: 1 }, value: { err: null, logs: [] } } });
+    }
+    if (u.host === "uploads.pinata.cloud") {
+      const file = init.body.get("file"), bytes = Buffer.from(await file.arrayBuffer());
+      const up = { url: String(url), method: init.method, auth: init.headers.authorization, name: file.name, type: file.type, fields: [...init.body.keys()].join(), network: init.body.get("network"), label: init.body.get("name"), version: init.body.get("cid_version"), bytes };
+      w.uploads.push(up); w.order.push("upload");
+      const other = w.upload?.(up, init);
+      if (other) return other;
+      w.stored.set(rawCid(bytes), bytes);
+      return asJson({ data: { id: "x", cid: rawCid(bytes), size: bytes.length } });
+    }
+    if (u.host === GATE) {
+      const cid = u.pathname.slice("/ipfs/".length);
+      w.reads.push(cid); w.order.push("read");
+      if (w.gate) return w.gate(cid, init);
+      return w.stored.has(cid) ? new Response(w.stored.get(cid)) : new Response(`ERR_ID:00023 the owner of ${GATE} does not have this content pinned`, { status: 403 });
+    }
+    throw new Error(`fetch went to ${u.host}`);
+  };
+
+  // each post from its own address and 101 s after the last, so the limits (6 per caller, 6 per wallet, 60 in all, per
+  // 10 minutes) are only met where they are checked (who, still)
+  const post = async (body, { who, still = false, env = FENV, cluster = "devnet", headers = {} } = {}) => {
+    if (!still) shift += 101_000;
+    const r = await handleLaunchFiles(new Request(`${SITE}/api/launch-files?cluster=${cluster}`, { method: "POST", duplex: "half",
+      headers: { "content-type": "application/json", "x-forwarded-for": who ?? `10.7.${++ip >> 8 & 255}.${ip & 255}`, ...headers }, body: typeof body === "string" || body instanceof ReadableStream ? body : JSON.stringify(body) }), env);
+    const text = await r.text();
+    said.push(text);
+    return { r, status: r.status, j: JSON.parse(text) };
+  };
+  const read = async (cid, { method = "GET", path = `/ipfs/${cid}`, who, env = FENV, headers = {} } = {}) => {
+    const r = await handleIpfs(new Request(`${SITE}${path}`, { method, headers: { "x-forwarded-for": who ?? `10.8.${++ip >> 8 & 255}.${ip & 255}`, ...headers } }), env);
+    const bytes = Buffer.from(await r.arrayBuffer());
+    if (r.status !== 200) said.push(bytes.toString());
+    return { r, status: r.status, bytes, h: (k) => r.headers.get(k) };
+  };
+
+  /* images with the header each kind has, then a number so no two are the same, then zeros up to `size` */
+  let nth = 0;
+  const filled = (head, size) => { const b = Buffer.alloc(Math.max(size, head.length + 4)); head.copy(b); b.writeUInt32BE(++nth, head.length); return b; };
+  const be32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; }, le = (n, bytes) => { const b = Buffer.alloc(bytes); b.writeUIntLE(n, 0, bytes); return b; };
+  const latin = (s) => Buffer.from(s, "latin1");
+  const png = (width = 400, height = 400, size = 600) => filled(Buffer.concat([latin("\x89PNG\r\n\x1a\n"), be32(13), latin("IHDR"), be32(width), be32(height), Buffer.from([8, 6, 0, 0, 0]), be32(0)]), size);
+  const gif = (width = 400, height = 400, size = 600) => filled(Buffer.concat([latin("GIF89a"), le(width, 2), le(height, 2), Buffer.alloc(3)]), size);
+  const jpg = (size = 600) => filled(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16]), size);
+  const webp = (chunk, data, size = 600) => filled(Buffer.concat([latin("RIFF"), le(size - 8, 4), latin("WEBP"), latin(chunk), le(100, 4), data]), size);
+  const webpX = (width, height) => webp("VP8X", Buffer.concat([Buffer.alloc(4), le(width - 1, 3), le(height - 1, 3)]));
+  const webpL = (width, height) => webp("VP8L", Buffer.concat([Buffer.from([0x2f]), le(((width - 1) | ((height - 1) << 14)) >>> 0, 4), Buffer.alloc(8)]));
+  const webp8 = (width, height) => webp("VP8 ", Buffer.concat([Buffer.from([0x30, 1, 0, 0x9d, 1, 0x2a]), le(width, 2), le(height, 2), Buffer.alloc(8)]));
+
+  /** A launch's post as the page makes it: `meta` over the usual metadata (undefined leaves a key out), `add` more instructions. */
+  const signed = (instructions, { signers = [wallet], v0 = false } = {}) => {
+    const recentBlockhash = web3.Keypair.generate().publicKey.toBase58();
+    if (v0) { const t = new web3.VersionedTransaction(new web3.TransactionMessage({ payerKey: wallet.publicKey, recentBlockhash, instructions }).compileToV0Message(v0 === true ? [] : v0)); t.sign(signers); return Buffer.from(t.serialize()).toString("base64"); }
+    const t = new web3.Transaction({ feePayer: wallet.publicKey, recentBlockhash }).add(...instructions);
+    t.sign(...signers);
+    return t.serialize().toString("base64");
+  };
+  async function launch({ image = png(), meta: over = {}, text, args = {}, add = [], ...how } = {}) {
+    const meta = text ?? JSON.stringify({ name: "Test coin", symbol: "TEST", description: "A coin for a check", image: image ? FILES_BASE + rawCid(image) : undefined, createdOn: "https://www.noxdex.fun", ...over });
+    const built = await Chain.buildLaunch({ creator: wallet.publicKey, name: "Test coin", symbol: "TEST", uri: FILES_BASE + rawCid(Buffer.from(meta)), ...args });
+    return { tx: signed([...built.tx.instructions, ...add], how), image: image ? image.toString("base64") : null, meta };
+  }
+
+  try {
+    Chain.setNet({ cluster: "devnet", rpcUrl: NODE, program: PROGRAM });
+
+    /* the CID, and what the page asks before a launch */
+    // checked with Python's base64.b32encode and with coreutils' base32 too
+    line(rawCid(Buffer.from("hello world")) === "bafkreifzjut3te2nhyekklss27nh3k72ysco7y32koao5eei66wof36n5e" && rawCid(png(9, 9, MAX_IMAGE)).length === 59, `a raw file's CID: ${rawCid(Buffer.from("hello world"))} for "hello world"`);
+    const status = async (env, init) => { const r = await handleLaunchFiles(new Request(`${SITE}/api/launch-files`, init), env); return { r, j: await r.json() }; };
+    let s = await status(FENV);
+    line(s.r.status === 200 && JSON.stringify(s.j) === JSON.stringify({ ready: true, base: "https://www.noxdex.fun/ipfs/", maxImage: 262144 }) && /s-maxage=30/.test(s.r.headers.get("cache-control")), `GET /api/launch-files: ${JSON.stringify(s.j)}`);
+    const ready = async (over) => (await status({ ...FENV, ...over })).j.ready;
+    const good = [`https://${GATE}`, `https://${GATE}/`, `${GATE}/`, ` "${GATE}" `, GATE.toUpperCase()], bad = ["", undefined, "localhost", "127.0.0.1", `http://${GATE}`, `${GATE}:8080`, `${GATE}/ipfs`, `user@${GATE}`, `${GATE}?x=1`, `${GATE} evil.example`, "-a.example", "a..example", "https://"];
+    line((await Promise.all(good.map((g) => ready({ PINATA_GATEWAY: g })))).every((x) => x === true), "the gateway's host with https://, a trailing slash, quotes or capitals: ready");
+    line((await Promise.all(bad.map((g) => ready({ PINATA_GATEWAY: g })))).every((x) => x === false), `not a plain host name (${bad.length} of them: a port, a path, a user, http://, an IP…), or none: not ready`);
+    line((await Promise.all(["", undefined, "word", "a.b", "a.b.c\nx: y", "Bearer a.b.c"].map((k) => ready({ PINATA_JWT: k })))).every((x) => x === false), "no key, or something that is not a key: not ready");
+    line((await status(FENV, { headers: { origin: "https://elsewhere.example" } })).r.status === 403 && (await status(FENV, { method: "PUT" })).r.status === 405, "another site's page is refused, and so is PUT");
+
+    /* a launch, as the page makes it */
+    const image = png(), first = await launch({ image });
+    let a = await post(first);
+    const metaCid = rawCid(Buffer.from(first.meta)), imageCid = rawCid(image);
+    line(a.status === 200 && JSON.stringify(a.j) === JSON.stringify({ uri: FILES_BASE + metaCid, image: FILES_BASE + imageCid }), `a signed launch with its files: ${a.status}, ${a.j.uri} (${a.j.uri?.length} bytes; the program takes 200)`);
+    line(w.order.join() === "sim,upload,upload" && w.sims[0][0] === first.tx && JSON.stringify(w.sims[0][1]) === JSON.stringify({ encoding: "base64", sigVerify: true, commitment: "confirmed" }), "the node simulates it first, signatures checked, on its own blockhash; then the two files go up");
+    const upImage = w.uploads.find((u) => u.bytes.equals(image)), upMeta = w.uploads.find((u) => u.bytes.equals(Buffer.from(first.meta)));
+    line([upImage, upMeta].every((u) => u && u.url === "https://uploads.pinata.cloud/v3/files" && u.method === "POST" && u.auth === `Bearer ${KEY}` && u.network === "public" && u.version === "v1" && u.fields === "file,network,name,cid_version" && u.label === u.name)
+      && upImage.name === `${imageCid}.png` && upImage.type === "image/png" && upMeta.name === `${metaCid}.json` && upMeta.type === "application/json", `each to Pinata's public network with its type and named by its CID (${upImage?.name.slice(-8)}, ${upMeta?.name.slice(-9)})`);
+    zero();
+    let f = await read(metaCid), g = await read(imageCid);
+    line(f.status === 200 && f.bytes.toString() === first.meta && g.status === 200 && g.bytes.equals(image) && !w.reads.length, "read right after: both come from memory, the gateway not asked");
+    a = await post(first);
+    line(a.status === 200 && w.sims.length === 1 && !w.uploads.length, "the same launch posted again: simulated again, nothing uploaded again");
+    zero();
+    a = await post(await launch({ image: null }));
+    line(a.status === 200 && a.j.image === null && w.uploads.length === 1 && w.uploads[0].type === "application/json", "a launch with no image: only its metadata is stored, image: null");
+    const bare = await launch({ image: null, meta: { description: undefined, createdOn: undefined } });
+    line((await post(bare)).status === 200 && (await post(await launch({ meta: { description: "é".repeat(1000), website: "https://noxdex.fun/a?b=c", twitter: "https://x.com/noxdexfun", telegram: "https://t.me/nox" } }))).status === 200,
+      `the least metadata (${bare.meta}) and the most (three links, 1,000 characters)`);
+
+    /* the forms a launch comes in: a first buy, an opening batch, what wallets add, a v0 message */
+    const guard = new web3.TransactionInstruction({ programId: new web3.PublicKey("L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95"), keys: [{ pubkey: wallet.publicKey, isSigner: false, isWritable: false }], data: Buffer.from([4, 0, 1]) });
+    const memo = new web3.TransactionInstruction({ programId: new web3.PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"), keys: [], data: Buffer.from("nox") });
+    const forms = [["a first buy", { args: { firstBuySol: 0.1 } }], ["an opening batch with the creator's seat", { args: { openingSecs: 120, firstBuySol: 0.1 } }], ["a wallet's guard and memo", { add: [guard, memo] }], ["a v0 message", { v0: true }],
+      ["letters of other alphabets", { meta: { name: "Buraco ☄ 黒", symbol: "É$" }, args: { name: "Buraco ☄ 黒", symbol: "É$" } }]];
+    let codes = [];
+    for (const [, how] of forms) codes.push((await post(await launch(how))).status);
+    line(codes.every((c) => c === 200), `with ${forms.map(([t], i) => `${t} ${codes[i]}`).join(", ")}`);
+
+    /* the image */
+    zero();
+    codes = [];
+    const fine = [["PNG of 256 KB", png(4096, 4096, MAX_IMAGE), "png"], ["PNG of 1 by 1", png(1, 1), "png"], ["GIF", gif(), "gif"], ["JPEG", jpg(), "jpg"], ["WebP VP8", webp8(640, 480), "webp"], ["VP8L", webpL(4096, 1), "webp"], ["VP8X", webpX(4096, 4096), "webp"]];
+    for (const [, bytes, ext] of fine) { const b = await launch({ image: bytes }); w.uploads = []; codes.push((await post(b)).status === 200 && w.uploads.some((u) => u.bytes.equals(bytes) && u.name.endsWith(`.${ext}`)) ? 200 : "no"); }
+    line(codes.every((c) => c === 200), `images that pass: ${fine.map(([t]) => t).join(", ")}`);
+    zero();
+    const ok = await launch(), over = png(400, 400, MAX_IMAGE + 1);
+    const badImages = [
+      ["over 256 KB", await launch({ image: over }), 413], ["an SVG", await launch({ image: latin('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>') }), 415], ["a page", await launch({ image: latin("<!doctype html><script>1</script>") }), 415],
+      ["a PNG 4097 wide", await launch({ image: png(4097, 10) }), 400], ["a PNG 0 high", await launch({ image: png(10, 0) }), 400], ["a PNG cut short", await launch({ image: latin("\x89PNG\r\n\x1a\n\0\0\0\rIHDR") }), 400], ["a GIF 0 wide", await launch({ image: gif(0, 10) }), 400],
+      ["WebPs 4097 wide", await launch({ image: webpX(4097, 10) }), 400], ["(VP8L)", await launch({ image: webpL(4097, 10) }), 400], ["(VP8)", await launch({ image: webp8(4097, 10) }), 400],
+      ["empty", { ...ok, image: "" }, 400], ["not base64", { ...ok, image: "@@@@" }, 400], ["base64 with a line break", { ...ok, image: `${ok.image.slice(0, 76)}\n${ok.image.slice(76)}` }, 400], ["a data: URL", { ...ok, image: `data:image/png;base64,${ok.image}` }, 400], ["a number", { ...ok, image: 7 }, 400],
+    ];
+    codes = [];
+    for (const [, body] of badImages) codes.push((await post(body)).status);
+    line(codes.every((c, i) => c === badImages[i][2]) && quiet(), `images refused, nothing asked nor stored: ${badImages.map(([t], i) => `${t} ${codes[i]}`).join(", ")}`);
+
+    /* the metadata. The launch is signed for each text as it is, so only the text is at fault */
+    const other = png(), usual = JSON.parse(ok.meta), over200 = `https://x.com/${"a".repeat(187)}`;
+    const badMetas = [
+      ["another image named", { meta: { image: FILES_BASE + rawCid(other) } }], ["an image on another site", { meta: { image: "https://elsewhere.example/a.png" } }], ["no image named, one sent", { meta: { image: undefined } }], ["an image named, none sent", { image: null, meta: { image: FILES_BASE + rawCid(other) } }],
+      ["a key of its own", { meta: { attributes: "x" } }], ["__proto__", { image: null, text: '{"name":"Test coin","symbol":"TEST","__proto__":"x"}' }], ["a number", { meta: { description: 7 } }], ["an object", { meta: { website: {} } }], ["no name", { meta: { name: undefined } }], ["no symbol", { meta: { symbol: undefined } }],
+      ["1,001 characters", { meta: { description: "x".repeat(1001) } }], ["over 4,096 bytes", { meta: { description: "黒".repeat(1000), website: `https://a.example/${"a".repeat(180)}`, twitter: `https://a.example/${"a".repeat(180)}`, telegram: `https://a.example/${"a".repeat(180)}`, name: "x".repeat(500) } }],
+      ["an http link", { meta: { website: "http://noxdex.fun" } }], ["a javascript: link", { meta: { telegram: "javascript:alert(1)" } }], ["a link that does not parse", { meta: { twitter: "https://" } }], ["a link of 201", { meta: { twitter: over200 } }], ["an empty link", { meta: { website: "" } }],
+      ["a user name in a link", { meta: { website: "https://user:pw@elsewhere.example/" } }], ["a line break in a link", { meta: { website: "https://a.example/\n<script>" } }], ["quotes in a link", { meta: { twitter: 'https://x.com/" onmouseover="alert(1)' } }], ["a link not in a browser's form", { meta: { website: "https://A.example" } }],
+      ["another site's name", { meta: { createdOn: "https://pump.fun" } }], ["spaces between", { text: JSON.stringify(usual, null, 1) }], ["a key twice", { text: ok.meta.replace("{", '{"name":"Other",') }], ["half a character", { meta: { description: "\ud800" } }],
+      ["a list", { image: null, text: "[]" }], ["not JSON", { image: null, text: "{" }], ["empty", { image: null, text: "" }],
+    ];
+    codes = [];
+    const okImage = Buffer.from(ok.image, "base64");
+    for (const [, how] of badMetas) codes.push((await post(await launch({ image: okImage, ...how }))).status);
+    codes.push((await post({ ...ok, meta: usual })).status, (await post({ ...ok, meta: undefined })).status);
+    line(over200.length === 201 && codes.every((c, i) => c === (badMetas[i]?.[0] === "over 4,096 bytes" ? 413 : 400)) && quiet(), `metadata refused, nothing asked nor stored: ${[...badMetas, ["an object, not its text"], ["none"]].map(([t], i) => `${t} ${codes[i]}`).join(", ")}`);
+    const long = JSON.stringify({ name: "Test coin", symbol: "TEST", description: "" }), most = await launch({ image: null, text: long.replace('""', `"${"黒".repeat(1000)}"`) });
+    line(Buffer.byteLength(most.meta) < MAX_META && (await post(most)).status === 200, `1,000 characters of three bytes each pass (${Buffer.byteLength(most.meta)} bytes)`);
+
+    /* the transaction */
+    zero();
+    const built = async (args = {}) => (await Chain.buildLaunch({ creator: wallet.publicKey, name: "Test coin", symbol: "TEST", uri: FILES_BASE + rawCid(Buffer.from(ok.meta)), ...args })).tx.instructions;
+    const pool = { address: Chain.poolAddress(web3.Keypair.generate().publicKey), mint: web3.Keypair.generate().publicKey, vault: web3.Keypair.generate().publicKey, creator: wallet.publicKey, treasury: wallet.publicKey, feeBps: 100, virtualSol: 30_000_000_000n, realSol: 0n, tokens: Chain.SUPPLY, graduationSol: 42_000_000_000n, graduated: false };
+    const base = await built(), launchOf = base[1], buy = (await Chain.buildBuy({ pool, owner: wallet.publicKey, sol: 0.01 })).tx.instructions;
+    const elsewhere = new web3.TransactionInstruction({ programId: new web3.PublicKey(CLUSTERS.mainnet.program), keys: launchOf.keys, data: launchOf.data });
+    const cut = new web3.TransactionInstruction({ programId: launchOf.programId, keys: launchOf.keys, data: launchOf.data.subarray(0, 30) });
+    const transfer = web3.SystemProgram.transfer({ fromPubkey: wallet.publicKey, toPubkey: pool.mint, lamports: 1 });
+    const raw = Buffer.from(ok.tx, "base64"), changed = (at) => { const b = Buffer.from(raw); b[at] ^= 1; return b.toString("base64"); };
+    const noSignature = Buffer.concat([Buffer.from([1]), Buffer.alloc(64), raw.subarray(65)]).toString("base64");
+    const second = web3.Keypair.generate(), cosigned = new web3.TransactionInstruction({ programId: memo.programId, keys: [{ pubkey: second.publicKey, isSigner: true, isWritable: false }], data: Buffer.from("x") });
+    const halfSigned = (() => { const t = new web3.Transaction({ feePayer: wallet.publicKey, recentBlockhash: pool.mint.toBase58() }).add(...base, cosigned); t.partialSign(wallet); return t.serialize({ requireAllSignatures: false }).toString("base64"); })();
+    const table = new web3.AddressLookupTableAccount({ key: pool.vault, state: { deactivationSlot: 2n ** 64n - 1n, lastExtendedSlot: 0, lastExtendedSlotStartIndex: 0, addresses: launchOf.keys.filter((k) => !k.isSigner).map((k) => k.pubkey) } });
+    const badTxs = [
+      ["none", undefined, 400], ["nonsense", "AAAA", 400], ["over 1,700 characters", "A".repeat(1704), 400], ["not base64", `${ok.tx.slice(0, 40)} ${ok.tx.slice(40)}`, 400], ["bytes after it", Buffer.concat([raw, Buffer.from([0])]).toString("base64"), 400], ["accounts from an address table", signed(base, { v0: [table] }), 400],
+      ["a buy", signed(buy), 403], ["a memo", signed([memo]), 403], ["a SOL transfer with the launch", signed([...base, transfer]), 403], ["the launch of another program", signed([base[0], elsewhere]), 403], ["and a buy beside it", signed([...buy, elsewhere]), 403], ["two launches", signed([...base, launchOf]), 403],
+      ["another name", signed(await built({ name: "Other coin" })), 400], ["another symbol", signed(await built({ symbol: "test" })), 400], ["another address", signed(await built({ uri: FILES_BASE + rawCid(other) })), 400], ["this one's with a letter more", signed(await built({ uri: `${FILES_BASE}${rawCid(Buffer.from(ok.meta))}a` })), 400], ["no address", signed(await built({ uri: "" })), 400], ["arguments cut short", signed([base[0], cut]), 400],
+      ["no signature", noSignature, 403], ["another signature", changed(10), 403], ["a blockhash changed after signing", changed(raw.indexOf(new web3.PublicKey(web3.Transaction.from(raw).recentBlockhash).toBuffer())), 403], ["one of two signatures", halfSigned, 403],
+    ];
+    codes = [];
+    for (const [, tx] of badTxs) codes.push((await post({ ...ok, tx })).status);
+    line(codes.every((c, i) => c === badTxs[i][2]) && quiet(), `transactions refused, nothing asked nor stored: ${badTxs.map(([t], i) => `${t} ${codes[i]}`).join(", ")}`);
+    line((await post({ ...ok, tx: signed([...base, cosigned], { signers: [wallet, second] }) })).status === 200, "with both of two signatures there, it passes");
+
+    /* the node: only a launch it says would land */
+    const wont = "This launch would not land, so its files were not stored", rpcAnswer = (x) => () => asJson({ jsonrpc: "2.0", id: 1, ...x });
+    const nodes = [
+      ["the program refuses it", rpcAnswer({ result: { context: { slot: 1 }, value: { err: { InstructionError: [1, { Custom: 6000 }] }, logs: ["node-text"] } } }), 403], ["an expired blockhash", rpcAnswer({ result: { context: { slot: 1 }, value: { err: "BlockhashNotFound" } } }), 403], ["a signature it refuses", rpcAnswer({ error: { code: -32003, message: "node-text" } }), 403],
+      ["busy (429)", () => new Response("node-text", { status: 429 }), 502], ["an error of its own", rpcAnswer({ error: { code: -32005, message: "node-text" } }), 502], ["an error page", () => new Response("<html>node-text</html>", { status: 503 }), 502], ["no verdict", rpcAnswer({ result: { context: { slot: 1 }, value: {} } }), 502], ["no answer", () => { throw new TypeError(`fetch failed ${NODE}`); }, 502],
+    ];
+    codes = []; const words = new Set(); let late = 0;
+    for (const [, sim, want] of nodes) { zero(); w.sim = sim; const x = await post(await launch()); codes.push(x.status); if (want === 403 && !/ran out of time/.test(x.j.error)) words.add(x.j.error); else if (want === 403) late++; if (w.uploads.length) codes.push("uploaded"); }
+    line(codes.join() === nodes.map((n) => n[2]).join() && words.size === 1 && words.has(wont) && late === 1, `the node's verdict, nothing stored: ${nodes.map(([t], i) => `${t} ${codes[i]}`).join(", ")} ("${[...words][0]}")`);
+
+    /* Pinata */
+    const failed = "The image host did not store the files as expected. Nothing was sent";
+    const hosts = [["refuses the key (401)", () => new Response(`pinata-text ${KEY}`, { status: 401 })], ["stores another CID", () => asJson({ data: { cid: rawCid(other) } })], ["answers no CID", () => asJson({ data: null })], ["answers a page", () => new Response("<html>pinata-text</html>")],
+      ["redirects", () => new Response(null, { status: 307, headers: { location: "https://elsewhere.example/" } })], ["is unreachable", () => { throw new TypeError(`fetch failed ${GATE}`); }]];
+    codes = []; words.clear();
+    for (const [, up] of hosts) { zero(); w.upload = up; const x = await post(await launch()); codes.push(x.status, w.uploads.length); words.add(x.j.error); }
+    line(codes.join() === hosts.map(() => "502,2").join() && words.size === 1 && words.has(failed), `Pinata ${hosts.map(([t]) => t).join(", ")}: 502 each, one try a file ("${failed}")`);
+    // 12 s for each file, made 20 ms here: the only wait that is shortened
+    globalThis.setTimeout = (fn, ms, ...x) => realTimeout(fn, ms === 12_000 ? 20 : ms, ...x);
+    zero(); w.upload = (up, init) => never(init);
+    a = await post(await launch());
+    globalThis.setTimeout = realTimeout;
+    line(a.status === 502 && a.j.error === failed, "Pinata does not answer: given up after its 12 s, 502");
+    zero(); w.upload = (up) => (up.type === "application/json" ? new Response("", { status: 500 }) : null);
+    const twice = await launch();
+    a = await post(twice);
+    w.upload = null; const before = w.uploads.length;
+    const b = await post(twice);
+    line(a.status === 502 && before === 2 && b.status === 200 && w.uploads.length === 3 && w.uploads[2].type === "application/json", "the image stored and the metadata not: 502; posted again, only the metadata goes up, 200");
+
+    /* the caller, the limits, the settings and the body */
+    zero();
+    line((await post(ok, { headers: { origin: "https://elsewhere.example" } })).status === 403 && (await post(ok, { headers: { "sec-fetch-site": "cross-site" } })).status === 403 && (await post(ok, { headers: { origin: SITE, "sec-fetch-site": "same-origin" } })).status === 200, "a launch from another site's page is refused; from this site's own it passes");
+    zero(); shift += 601_000; codes = [];
+    for (let i = 0; i < 7; i++) codes.push((await post(i % 2 ? "{" : ok, { who: "10.9.9.9", still: true })).status);
+    line(codes.join(" ") === "200 400 200 400 200 400 429" && (await post(ok, { still: true })).status === 200, `six posts in ten minutes from one address, refused ones too, then 429 (${codes.join(" ")}); another address still passes`);
+    shift += 601_000;
+    line((await post(ok, { who: "10.9.9.9", still: true })).status === 200, "ten minutes on, it passes again");
+    shift += 601_000; codes = [];
+    for (let i = 0; i < 70; i++) codes.push((await post(i % 2 ? "{" : { ...ok, tx: noSignature }, { still: true })).status);
+    line(codes.every((c, i) => c === (i % 2 ? 400 : 403)) && (await post(ok, { still: true })).status === 200, "seventy posts of junk from seventy addresses use up nobody else's share: a launch still passes");
+    shift += 601_000; codes = []; zero();
+    w.sim = rpcAnswer({ result: { context: { slot: 1 }, value: { err: "AlreadyProcessed" } } });
+    for (let i = 0; i < 7; i++) codes.push((await post(ok, { still: true })).status);
+    w.sim = null;
+    for (let i = 0; i < 7; i++) codes.push((await post(await launch({ image: null, meta: { description: `${i}` } }), { still: true })).status);
+    line(codes.slice(0, 7).every((c) => c === 403) && codes.slice(7).join(" ") === "200 200 200 200 200 200 429" && w.uploads.length === 6,
+      `six launches stored for one wallet in ten minutes, each from its own address, then 429 (${codes.slice(7).join(" ")}); its landed launch posted again by others does not count`);
+    shift += 601_000; codes = []; const mine = wallet;
+    for (let i = 0; i < 62; i++) { if (i % 6 === 0) wallet = web3.Keypair.generate(); codes.push((await post(await launch({ image: null }), { still: true })).status); }
+    wallet = mine;
+    line(codes.slice(0, 60).every((c) => c === 200) && codes.slice(60).join() === "429,429", "sixty stored in ten minutes for the whole instance, from eleven wallets, then 429");
+    shift += 601_000; zero();
+    a = await post(ok, { env: { RPC_URL_DEVNET: NODE, PINATA_GATEWAY: GATE } });
+    line(a.status === 503 && a.j.error === "Image hosting is not set up on this site yet" && quiet(), `no key set: ${a.status}, "${a.j.error}"`);
+    line((await post(ok, { cluster: "testnet" })).status === 400 && (await post(ok, { cluster: "mainnet" })).status === 503 && (await post(ok, { cluster: "mainnet", env: { ...FENV, RPC_URL_MAINNET: NODE } })).status === 403 && quiet(), "an unknown cluster 400, one with no node 503, and a devnet launch posted for mainnet 403 (another program)");
+    codes = [];
+    for (const body of ["", "{", "[]", "null", '"x"', Buffer.from([0x7b, 0xff]).toString("latin1")]) codes.push((await post(body)).status);
+    line(codes.every((c) => c === 400), `a body that is no launch's: ${codes.join(" ")}`);
+    let pulled = 0;
+    const endless = new ReadableStream({ pull(c) { pulled += 65_536; c.enqueue(new Uint8Array(65_536).fill(32)); } });
+    a = await post(endless);
+    line(a.status === 413 && pulled <= MAX_POST + 3 * 65_536 && (await post(`${" ".repeat(MAX_POST)} `)).status === 413 && quiet(), `an endless body is read up to ${MAX_POST / 1024} KB and no further (${Math.round(pulled / 1024)} KB pulled), then 413`);
+
+    /* /ipfs/<cid>: files this instance has not in memory come from the account's gateway */
+    zero();
+    const keep = (bytes) => { w.stored.set(rawCid(bytes), bytes); return rawCid(bytes); };
+    const pic = png(), picCid = keep(pic), doc = Buffer.from('{"name":"Kept"}'), docCid = keep(doc);
+    f = await read(picCid, { headers: { origin: "https://wallet.example", "sec-fetch-site": "cross-site" } });
+    const FOREVER = "public, max-age=31536000, s-maxage=31536000, immutable";
+    line(f.status === 200 && f.bytes.equals(pic) && f.h("content-type") === "image/png" && f.h("access-control-allow-origin") === "*" && f.h("cache-control") === FOREVER && f.h("x-content-type-options") === "nosniff"
+      && f.h("content-security-policy") === "default-src 'none'; sandbox" && f.h("content-disposition") === "inline" && w.reads.join() === picCid, `an image, asked from another site: ${f.status}, ${f.h("content-type")}, for anyone and for good (${f.h("cache-control")})`);
+    g = await read(docCid, { path: `/api/ipfs?cid=${docCid}` });
+    line(g.status === 200 && g.h("content-type") === "application/json; charset=utf-8" && g.bytes.equals(doc) && (await read(docCid, { path: `/ipfs/${docCid}?cid=${docCid}` })).status === 200, "metadata, as vercel.json rewrites the address: application/json");
+    const kinds = [];
+    for (const x of [gif(), jpg(), webpX(5, 5)]) kinds.push((await read(keep(x))).h("content-type"));
+    line(kinds.join() === "image/gif,image/jpeg,image/webp", `the others by their first bytes: ${kinds.join(", ")}`);
+    zero();
+    const headed = await read(picCid, { method: "HEAD" });
+    line(headed.status === 200 && !headed.bytes.length && headed.h("content-length") === String(pic.length) && headed.h("content-type") === "image/png" && (await read(picCid)).bytes.equals(pic) && !w.reads.length, "HEAD: the headers and the size, no bytes; asked again, from memory");
+    const many = keep(png()), all = await Promise.all(Array.from({ length: 20 }, () => read(many)));
+    line(all.every((x) => x.status === 200) && w.reads.length === 1, "twenty asking for a new file at once: one read from the gateway");
+    zero();
+    const notOnes = ["x", "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi", picCid.toUpperCase(), `${picCid}a`, picCid.slice(0, -1), "..%2f..%2fpsa", `${picCid}%0a`, picCid.replace(/.$/, "1")];
+    codes = [];
+    for (const c of notOnes) codes.push((await read(c)).status);
+    for (const p of ["/api/ipfs", "/api/ipfs?cid=", "/ipfs/", `/ipfs/${picCid}/x`]) codes.push((await read("", { path: p })).status);
+    line(codes.every((c) => c === 404) && !w.reads.length, `what is not the CID of a raw file (${codes.length} forms, a folder's among them): 404, the gateway not asked`);
+    const later = png();
+    f = await read(rawCid(later)); keep(later); g = await read(rawCid(later));
+    const once = w.reads.length;
+    shift += 3100;
+    const h = await read(rawCid(later));
+    line(f.status === 404 && f.h("cache-control") === "no-store" && f.h("access-control-allow-origin") === "*" && g.status === 404 && once === 1 && h.status === 200, "a file the account does not have: 404, the gateway not asked again for 3 s, and served once it is there");
+    zero(); shift += 61_000; codes = [];
+    for (let i = 0; i < 61; i++) codes.push((await read(rawCid(be32(1e6 + i)), { who: "10.9.9.7" })).status);
+    line(codes.slice(0, 60).every((c) => c === 404) && codes[60] === 429 && w.reads.length === 60 && (await read(picCid, { who: "10.9.9.7" })).status === 200, "made-up CIDs: sixty a minute from one address reach the gateway, then 429; files in memory still come");
+    line(said.some((t) => t.includes("the gateway answered HTTP 403")), "and the log says the gateway refuses, by its status alone");
+    const wrongs = [
+      ["other bytes than asked for", keep(png()), () => new Response(pic), 502], ["more than 256 KB", keep(over), null, 502], ["a redirect", keep(png()), () => new Response(null, { status: 302, headers: { location: "https://elsewhere.example/x" } }), 502],
+      ["an error of its own", keep(png()), () => new Response("gateway-text", { status: 500 }), 502], ["unreachable", keep(png()), () => { throw new TypeError(`fetch failed ${GATE}`); }, 502],
+      ["a page", keep(latin("<!doctype html><script>1</script>")), null, 415], ["an SVG", keep(latin("<svg/>")), null, 415], ["a JSON list", keep(latin("[1]")), null, 415], ["plain text", keep(latin("hello world")), null, 415], ["nothing", keep(Buffer.alloc(0)), null, 415],
+    ];
+    codes = []; zero();
+    for (const [, cid, gate] of wrongs) { w.gate = gate; const x = await read(cid); codes.push(x.h("cache-control") === "no-store" ? x.status : "cached"); }
+    line(codes.every((c, i) => c === wrongs[i][3]) && w.reads.length === wrongs.length, `not served, and not kept: ${wrongs.map(([t], i) => `${t} ${codes[i]}`).join(", ")}`);
+    // 10 s for the gateway, made 20 ms here
+    globalThis.setTimeout = (fn, ms, ...x) => realTimeout(fn, ms === 10_000 ? 20 : ms, ...x);
+    w.gate = (cid, init) => never(init);
+    f = await read(keep(png()));
+    globalThis.setTimeout = realTimeout;
+    line(f.status === 502, "the gateway does not answer: given up after its 10 s, 502");
+    zero();
+    line((await read(picCid, { method: "POST" })).status === 405 && (await read(rawCid(later), { env: { PINATA_JWT: KEY } })).status === 503, "POST is refused, and with no gateway set nothing is served (503)");
+    codes = [];
+    for (let i = 0; i < 301; i++) codes.push((await read(picCid, { who: "10.9.9.8" })).status);
+    line(codes.slice(0, 300).every((c) => c === 200) && codes[300] === 429, "300 files a minute from one address, then 429");
+    // memory: 16 MB of files at most. 70 of 250 KB push out the one asked for longest ago, not the one asked for meanwhile
+    zero();
+    const big = Array.from({ length: 70 }, () => keep(png(400, 400, 250_000)));
+    for (const cid of big) { await read(cid); await read(big[0]); }
+    const asked = w.reads.length;
+    await read(big[0]); await read(big[69]);
+    const still = w.reads.length === asked;
+    await read(big[1]);
+    line(asked === 70 && still && w.reads.length === 71, "what memory keeps is bounded: after 70 files of 250 KB the oldest is read again, the one in use is not");
+
+    /* how the site's addresses reach them */
+    const vercel = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+    line(JSON.stringify(vercel.rewrites) === JSON.stringify([{ source: "/ipfs/:cid", destination: "/api/ipfs?cid=:cid" }]), "vercel.json sends /ipfs/<cid> to /api/ipfs");
+    const apiFiles = (await import("../api/launch-files.mjs")).default, apiIpfs = (await import("../api/ipfs.mjs")).default;
+    line((await apiFiles.fetch(new Request(`${SITE}/api/launch-files`))).status === 200 && (await apiIpfs.fetch(new Request(`${SITE}/ipfs/x`))).status === 404, "and api/launch-files.mjs and api/ipfs.mjs answer");
+
+    /* nothing said by any of the answers above, or logged, names the key, the gateway or the node, or repeats their words */
+    const secrets = [KEY, GATE, "node-secret", "node.example", "node-text", "pinata-text", "gateway-text", "ERR_ID", "elsewhere.example"];
+    const told = secrets.filter((x) => said.some((t) => t.includes(x)));
+    line(said.length > 200 && !told.length, `${said.length} answers and log lines, none with the key, the gateway's host, the node's address or their words${told.length ? `: ${told.join(", ")}` : ""}`);
+  } finally {
+    globalThis.fetch = realFetch; Date.now = realNow; console.error = realError; globalThis.setTimeout = realTimeout;
+  }
 }
 
 fake.close();

@@ -11,36 +11,48 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Martian+Mono:wdth,wght@75..112.5,100..800&display=swap">
 <link rel="stylesheet" href="/assets/nox.css">
 <style>
-/* ===== one coin: its pool as its own black hole (assets/bh.js), the trade panel beside it; the shared look is assets/nox.css ===== */
+/* ===== one coin: its picture, name and numbers in one row, then its chart, the trade panel beside it; the shared look
+   is assets/nox.css ===== */
 
 /* ---------- the strip: this coin's latest trades on devnet, each a link to its transaction; nothing while there are none ---------- */
 .tick.none { visibility: hidden; }
 .tape a:hover { color: var(--f-cream); }
 .still .tick .tag i, .still .tape .new { animation: none; }   /* ?motion=reduce, as nox.css does for the system setting */
 
-/* ---------- hero: the name, the hole, its two numbers under it, the trade panel beside it ---------- */
-.hero { position: relative; background-repeat: repeat; image-rendering: pixelated; }
-.hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(transparent, var(--f-bg)); pointer-events: none; }
-.c-grid { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 40px clamp(32px, 4vw, 64px); align-items: center; padding-top: 10px; padding-bottom: clamp(64px, 10vh, 112px); }
-.c-main { min-width: 0; text-align: center; }
-.c-main .kick { margin-bottom: 14px; }
+/* ---------- the coin in one row, over its chart: its picture (its own black hole, live, unless it was launched with an
+   image), its name, its two numbers. A coin with an image has the hole at the row's end, by the SOL its disk shows ---------- */
+.c-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; padding-top: 4px; padding-bottom: 20px; }
+.c-id { flex: 1 1 300px; min-width: 0; display: flex; align-items: center; gap: 16px; }
+.c-name { min-width: 0; }
+.c-img { --s: 3px; flex: none; width: 64px; height: 64px; object-fit: cover; background: var(--f-deep); clip-path: var(--step); }
+.stage { flex: none; }
+.has-img .stage { order: 3; }
 .kick a { text-underline-offset: 4px; }
-.hero h1 { font-size: clamp(34px, 4.2vw, 60px); overflow-wrap: anywhere; text-wrap: balance; }
-.hero h1.wait { font-size: clamp(18px, 2vw, 26px); line-height: 1.3; color: var(--f-mute); }
-.sym { margin-left: .6em; font: 400 12px/1 var(--f-mono); font-stretch: 87.5%; letter-spacing: 0; text-transform: none; color: var(--f-mute); vertical-align: .55em; white-space: nowrap; }
-.c-msg { margin-top: 16px; font-size: 12px; color: var(--f-mute); }
+/* over the name: where the coin is, and when it was last read */
+.c-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; font-size: 11px; color: var(--f-mute); }
+.ctl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.hero h1 { margin-top: 5px; font-size: clamp(24px, 2.7vw, 38px); overflow-wrap: anywhere; }
+.hero h1.wait { font-size: clamp(16px, 1.7vw, 22px); line-height: 1.3; color: var(--f-mute); }
+.sym { margin-left: .7em; font: 400 12px/1 var(--f-mono); font-stretch: 87.5%; letter-spacing: 0; text-transform: none; color: var(--f-mute); vertical-align: .3em; white-space: nowrap; }
+.c-links { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; font-size: 11px; color: var(--f-mute); }
+.c-links a { min-width: 0; overflow-wrap: anywhere; text-underline-offset: 4px; }
+.c-links a:hover { color: var(--f-cream); }
+.c-links[hidden] { display: none; }
+.c-msg { flex: 1 0 100%; font-size: 12px; color: var(--f-mute); }
 .c-msg a, .c-msg code { color: var(--f-cream); overflow-wrap: anywhere; }
 .c-msg .q { margin-top: 14px; }
-.stage { display: flex; justify-content: center; margin: clamp(12px, 2.4vh, 28px) auto 0; }
-/* the two number blocks under the hole's two edges, then one line: what the picture is, and the last read */
-.nums { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin: 12px auto 0; text-align: left; }
-.nums .r { text-align: right; }
-.ctl { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 20px; margin: 14px auto 0; padding-top: 11px; border-top: 1px dashed var(--f-line); font-size: 11px; color: var(--f-mute); text-align: left; }
-.ctl .hint { text-wrap: balance; }
-.ctl .btns { display: flex; gap: 14px; white-space: nowrap; }
+.nums { display: flex; gap: 14px clamp(24px, 3.4vw, 48px); }
+.nums .n b { font-size: clamp(20px, 1.8vw, 26px); }
+.nums .n .l1 { margin-top: 3px; }
 .reading .nums, .reading .ctl { visibility: hidden; }
 
-/* ---------- the trade panel: an outlined card; the button fills with yellow in steps while held ---------- */
+/* ---------- the chart and the trades down the left, the trade panel on the right ---------- */
+.c-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.c-grid > .c-list { grid-column: 1; }
+.c-grid > .c-side { grid-column: 2; grid-row: 1 / span 2; height: 100%; }
+@media (min-width: 901px) and (min-height: 780px) { .c-trade { position: sticky; top: 16px; } }
+
+/* ---------- the trade panel: an outlined card, its hold button (.hold-b in nox.css) ---------- */
 .c-trade { padding: 20px 22px; }
 .c-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .c-wal { font-size: 11px; }
@@ -60,17 +72,6 @@
 .c-hold b, .c-quote b { color: var(--f-cream); font-weight: 600; }
 .c-quote { font-size: 12px; line-height: 1.65; color: var(--f-mute); margin-top: 14px; min-height: 6.6em; }
 .c-quote.bad, .c-note.bad { color: var(--f-yellow); }
-.c-btn { --s: 3px; --edge: var(--f-line2); position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; width: 100%; height: 54px; margin-top: 16px; background: var(--edge); clip-path: var(--step); color: var(--f-cream); font: 850 13px/1 var(--f-head); font-stretch: 125%; text-transform: uppercase; letter-spacing: .06em; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
-.c-btn::before { content: ''; position: absolute; inset: 2px; background: var(--f-bg); clip-path: var(--step); z-index: -1; }
-.c-btn.ready, .c-btn.connect:not(:disabled):hover { --edge: var(--f-yellow); }
-.c-btn i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--f-yellow); color: var(--f-bg); font-style: normal; clip-path: inset(0 100% 0 0); }
-.c-btn.holding i { clip-path: inset(0 0 0 0); transition: clip-path .9s steps(12, end); }
-.c-btn.busy::before { background: var(--f-deep); }
-.c-btn:disabled { cursor: default; }
-.c-btn:disabled:not(.busy) { --edge: var(--f-line); color: var(--f-mute); }
-/* keyboard focus, inside the pixel corners (they clip an outline): a yellow edge, a dark line, a yellow line */
-.c-btn:focus-visible { --edge: var(--f-yellow); }
-.c-btn:focus-visible::before { box-shadow: inset 0 0 0 2px var(--f-bg), inset 0 0 0 4px var(--f-yellow); }
 .c-note { font-size: 11px; line-height: 1.6; color: var(--f-mute); margin-top: 12px; min-height: 1.6em; overflow-wrap: anywhere; }
 .c-note a { color: var(--f-cream); }
 /* quick trades, under a dashed line: fixed amounts, one tap each; the wallet's own window is the confirmation. The
@@ -99,7 +100,9 @@
 .in-batch .c-seg { display: none; }
 
 /* ---------- in numbers: a flat list on the dark ground, two columns ---------- */
-#numbers { padding-bottom: 0; }
+#numbers { padding-top: clamp(56px, 8vw, 96px); padding-bottom: 0; }
+.c-about { max-width: 68ch; max-height: 15em; overflow: auto; margin-top: 16px; white-space: pre-line; overflow-wrap: anywhere; }
+.c-about[hidden] { display: none; }
 #numbers .lead a { color: var(--f-cream); text-underline-offset: 4px; }
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(6, auto); grid-auto-flow: column; column-gap: clamp(32px, 6vw, 96px); margin: clamp(36px, 5vw, 56px) 0 0; }
 .f { display: grid; grid-template-columns: 10em minmax(0, 1fr); gap: 16px; padding: 14px 0 15px; border-top: 1px solid var(--f-line); }
@@ -109,12 +112,11 @@
 .f dd .mute { display: block; font-size: 11px; }
 .f a { text-underline-offset: 4px; }
 
-/* ---------- every trade: the candles on a black panel in a trading terminal's look (assets/coin-chart.js, on
-   TradingView's Lightweight Charts), then the list on the same panel ---------- */
-#trades { padding-top: clamp(32px, 5vw, 64px); padding-bottom: 0; }
+/* ---------- the candles on a black panel in a trading terminal's look (assets/coin-chart.js, on
+   TradingView's Lightweight Charts), and the trades on another under it ---------- */
 .s-chart { --card-bg: #000; --t-text: #d1d4dc; --t-mute: #787b86; --t-edge: #1e222d; --t-up: #26a69a; --t-down: #ef5350;
   --t-font: -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif;
-  background: #2a2e39; margin: clamp(28px, 4vw, 44px) 0 0; padding: 12px 14px 16px; color: var(--t-text); }
+  background: #2a2e39; padding: 12px 14px 14px; color: var(--t-text); }
 .s-fig { margin: 0; }
 .chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .chips button { min-width: 30px; padding: 7px 9px 6px; font-size: 11px; line-height: 1; color: var(--f-mute); box-shadow: inset 0 0 0 1px var(--f-line); -webkit-user-select: none; user-select: none; touch-action: manipulation; }
@@ -153,10 +155,6 @@
 .s-key a { color: var(--t-mute); text-underline-offset: 3px; }
 .s-key a:hover { color: var(--t-text); }
 .s-key i { display: inline-block; width: 8px; height: 8px; }
-.s-key .ku { background: var(--t-up); }
-.s-key .kd { background: var(--t-down); }
-.s-key .kg { width: 10px; height: 2px; background: #f4e4a1; box-shadow: 4px 0 0 #000; }
-.s-key .kq { width: 10px; height: 2px; background: #b296cf; box-shadow: 4px 0 0 #000; }
 .s-key .kf { width: 10px; height: 2px; background: #8e6cc4; box-shadow: 4px 0 0 #000; }
 .born-facts { grid-template-rows: repeat(2, auto); }
 .born-list { margin-top: clamp(28px, 4vw, 44px); }
@@ -189,7 +187,9 @@
 .trades tr.grad .k { box-shadow: none; background: var(--f-cream); }
 .trades tr.on td { color: var(--f-cream); background: var(--f-deep); }   /* the trades in the candle under the pointer, and the other way round */
 /* the list on the chart's black: a buy in green, a sell in red, the rest grey; the graduation stays yellow */
-.s-chart .trades { margin-top: 26px; }
+.s-chart .trades { margin-top: 14px; }
+.s-lh { padding: 2px 8px 0; font: 600 12px/1.6 var(--t-font); font-stretch: 100%; letter-spacing: 0; text-transform: none; color: var(--t-text); }
+.s-chart .c-empty, .s-chart .c-more { margin-left: 8px; }
 .s-chart .trades th { color: var(--t-mute); border-bottom-color: var(--t-edge); }
 .s-chart .trades td { color: var(--t-mute); }
 .s-chart .trades tr.buy td { color: var(--t-up); }
@@ -208,23 +208,31 @@
 .foot { margin-top: clamp(72px, 12vw, 140px); }
 
 /* ---------- no coin to show: the words and an empty hole, still ---------- */
-.nocoin .nums, .nocoin .ctl, .nocoin .c-trade, .nocoin #numbers, .nocoin #trades { display: none; }
-.nocoin .c-grid { grid-template-columns: minmax(0, 1fr); }
+.nocoin .nums, .nocoin .ctl, .nocoin .c-links, .nocoin .c-img, .nocoin .c-grid, .nocoin #numbers { display: none; }
+.nocoin .stage { order: 0; }
+.nocoin .c-head { padding-top: clamp(24px, 8vh, 80px); }
 .nocoin .tick { visibility: hidden; }
 
 /* under 1040 px the legend would take three lines, past the candles' top margin: it goes over the chart, not on it */
 @media (max-width: 1039px) {
   .s-read { position: static; max-width: none; margin-top: 8px; }
 }
-/* the panel goes under the hole on a tablet held upright or narrower; a small laptop keeps it beside */
+/* a tablet held upright or a phone: the chart, then the trade panel, then the trades */
 @media (max-width: 900px) {
   .c-grid { grid-template-columns: minmax(0, 1fr); }
-  .c-trade { width: 100%; max-width: 480px; justify-self: center; }
+  .c-grid > .c-side { grid-column: 1; grid-row: auto; height: auto; }
+  .c-trade { width: 100%; max-width: 560px; margin: 0 auto; }
+  .has-img .c-id { flex-basis: 100%; }
+  .c-head.has-img .nums { flex: 1 1 0; min-width: 0; }   /* the hole at their end */
 }
 @media (max-width: 760px) {
-  .c-grid { padding-top: 4px; gap: 32px; }
-  .c-main .kick { margin-bottom: 10px; }
-  .hero h1 { font-size: clamp(30px, 9.4vw, 44px); line-height: 1.02; }
+  .c-head { gap: 14px 14px; padding-bottom: 16px; }
+  .c-id { flex-basis: 0; gap: 14px; }
+  .c-img { width: 56px; height: 56px; }
+  .hero h1 { font-size: clamp(22px, 6.6vw, 30px); line-height: 1.04; }
+  .nums { flex: 1 0 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .nums .n span { white-space: normal; }
+  .c-grid { gap: 14px; }
   .c-trade { max-width: none; padding: 18px 16px 16px; }
   .c-seg button { font-size: 22px; }
   .facts { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
@@ -241,12 +249,13 @@
   .s-chart .trades th, .s-chart .trades td { padding-left: 6px; }
   .s-chart .trades .k { margin-right: 6px; }
   .chips button { padding: 9px 10px 8px; }
-  /* the toolbar in two rows: the intervals, then what is shown and the zoom */
+  /* the toolbar in two rows: the intervals, then what is shown */
   .s-bar .sp { display: none; }
   #series, #cur { order: 2; }
   .s-bar .logc { order: 3; }
-  .s-bar .zoom { order: 4; margin-left: auto; }
-  #latest { order: 5; }
+  .s-bar .zoom { display: none; }                     /* two fingers do it */
+  .s-bar { position: relative; }
+  #latest { position: absolute; right: 0; top: 100%; margin-top: 6px; z-index: 4; }   /* over the legend's empty end, so nothing moves when it shows */
 }
 @media (max-width: 359px) {   /* the five columns of trades fit a 320 px phone */
   .trades { font-size: 10px; }
@@ -258,6 +267,7 @@
 @media (max-width: 560px) { .tick .tag { padding-left: 16px; } }
 </style>
 <script defer src="/assets/bh.js"></script>
+<script defer src="/assets/hold.js"></script>
 <script defer src="/vendor/lightweight-charts-5.3.0.js"></script>
 <script defer src="/assets/coin-chart.js"></script>
 <script defer src="/net.js"></script>
@@ -283,24 +293,55 @@
 </header>
 
 <main>
-<!-- ===== the coin's pool as its black hole: the disk is the real SOL in the pool, full size at the graduation line; the jets are lit while its market cap is over the line ===== -->
+<!-- ===== the coin: its picture, its name, its numbers. The hole is its pool: the disk is the real SOL in it, full size at the graduation line; the jets are lit while its market cap is over the line ===== -->
 <section class="hero" id="top">
-  <div class="wrap c-grid">
-    <div class="c-main" id="main">
-      <p class="kick" id="kicker">a coin on <span data-net="place">devnet</span></p>
-      <h1 class="wait" id="name">Reading the coin from <span data-net="place">devnet</span>…</h1>
-      <p class="c-msg" id="msg" hidden></p>
-      <div class="stage" id="stage"><canvas id="heroCv" aria-hidden="true"></canvas></div>
-      <div class="nums" id="nums">
-        <div class="n"><b id="nPx">0.0300</b><span class="l1">SOL per 1M tokens</span><span class="mute" id="nCap">market cap</span></div>
-        <div class="n r"><b id="nSol">0.00</b><span class="l1">real SOL in</span><span class="mute" id="nSolL">of 82.25 to graduate</span></div>
-      </div>
-      <div class="ctl" id="ctl">
-        <span class="hint" id="legend">disk: real SOL in the pool, full at graduation</span>
-        <span class="btns"><button class="q" type="button" id="again">refresh</button><span id="status"></span></span>
+  <div class="wrap">
+  <div class="c-head" id="main">
+    <div class="stage" id="stage" role="img" aria-label="The coin's pool as a black hole"><canvas id="heroCv" aria-hidden="true"></canvas></div>
+    <div class="c-id">
+      <img class="c-img" id="coinImg" alt="" width="64" height="64" decoding="async" hidden>
+      <div class="c-name">
+        <div class="c-top"><p class="kick" id="kicker">a coin on <span data-net="place">devnet</span></p><span class="ctl" id="ctl"><span id="status"></span><button class="q" type="button" id="again">refresh</button></span></div>
+        <h1 class="wait" id="name">Reading the coin from <span data-net="place">devnet</span>…</h1>
+        <p class="c-links" id="links" hidden></p>
       </div>
     </div>
+    <div class="nums" id="nums">
+      <div class="n"><b id="nPx">0.0300</b><span class="l1">SOL per 1M tokens</span><span class="mute" id="nCap">market cap</span></div>
+      <div class="n"><b id="nSol">0.00</b><span class="l1">real SOL in</span><span class="mute" id="nSolL">of 82.25 to graduate</span></div>
+    </div>
+    <p class="c-msg" id="msg" hidden></p>
+  </div>
 
+  <!-- the candles (assets/coin-chart.js), the trade panel beside them, and every trade as a list, newest first -->
+  <div class="c-grid">
+    <section class="card s-chart" aria-label="The coin's price in candles">
+    <figure class="s-fig">
+      <div class="s-bar">
+        <div class="chips" role="group" aria-label="One candle per" id="tfs">
+          <button type="button" data-tf="0">trade</button><button type="button" data-tf="60">1m</button><button type="button" data-tf="900">15m</button><button type="button" data-tf="3600">1h</button><button type="button" data-tf="14400">4h</button><button type="button" data-tf="86400">1d</button>
+        </div>
+        <div class="chips" role="group" aria-label="What the chart shows" id="series">
+          <button type="button" data-series="mcap" aria-pressed="true">market cap</button><button type="button" data-series="price" aria-pressed="false">price</button>
+        </div>
+        <div class="chips" role="group" aria-label="In" id="cur">
+          <button type="button" data-unit="usd" aria-pressed="true" title="In US dollars, at SOL's price now">$</button><button type="button" data-unit="sol" aria-pressed="false">SOL</button>
+        </div>
+        <div class="chips logc"><button type="button" id="logBtn" aria-pressed="false" title="A log scale: the same rise looks the same size at any price">log</button></div>
+        <span class="sp"></span>
+        <div class="chips zoom" role="group" aria-label="Zoom">
+          <button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zIn" aria-label="Zoom in">+</button>
+        </div>
+        <button type="button" class="q" id="latest" hidden>latest →</button>
+      </div>
+      <div class="s-cv"><p class="s-read" id="read"></p><div id="chart" tabindex="0" role="img" aria-label="The coin's price in candles"></div></div>
+      <figcaption class="s-key">
+        <span id="keyFloor" title="The price if every token outside the pool were sold back to it"><i class="kf"></i>pool floor</span><span id="keyMine" hidden><i class="km">▲▼</i>your wallet's trades</span><span title="Pinch, ctrl+wheel or − + to zoom; double-click an axis to fit it">drag to look back, pinch or ctrl+wheel to zoom</span><span id="keyUsd" hidden></span><span class="kc">chart: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>, Copyright (c) 2025 TradingView, Inc.</span>
+      </figcaption>
+    </figure>
+    </section>
+
+    <div class="c-side">
     <aside class="c-trade card" id="trade" aria-labelledby="tradeH">
       <div class="c-row">
         <p class="kick" id="tradeH">trade on <span data-net="place">devnet</span></p>
@@ -326,7 +367,7 @@
       </div>
       <p class="c-hold" id="holdings">Connect a wallet to see what you hold.</p>
       <p class="c-quote" id="quote" aria-live="polite">Reading the pool…</p>
-      <button type="button" class="c-btn" id="hold"><span id="holdTxt">Connect a wallet to buy</span><i id="holdFill" aria-hidden="true"></i></button>
+      <button type="button" class="hold-b" id="hold"><span id="holdTxt">Connect a wallet to buy</span><i aria-hidden="true"><b id="holdFill"></b></i></button>
       <p class="c-note" id="note" aria-live="polite"></p>
       <!-- quick trades: a tap reads the pool, quotes, simulates and asks the wallet, as the hold button does; hidden while an opening batch is open -->
       <div class="c-quick" id="quick">
@@ -340,45 +381,18 @@
         <p class="c-note" id="claimNote" aria-live="polite"></p>
       </div>
     </aside>
-  </div>
-</section>
+    </div>
 
-<!-- ===== every trade: as candles (assets/coin-chart.js), then as a list, newest first, on one black panel ===== -->
-<section class="sec" id="trades" aria-labelledby="tradesH">
-  <div class="wrap">
-    <h2 id="tradesH">Every trade.</h2>
-    <p class="lead">Read from <span data-net="place">devnet</span>: the price after each trade, as candles, then the trades themselves.</p>
-    <div class="card s-chart">
-    <figure class="s-fig">
-      <div class="s-bar">
-        <div class="chips" role="group" aria-label="One candle per" id="tfs">
-          <button type="button" data-tf="0">trade</button><button type="button" data-tf="60">1m</button><button type="button" data-tf="900">15m</button><button type="button" data-tf="3600">1h</button><button type="button" data-tf="14400">4h</button><button type="button" data-tf="86400">1d</button>
-        </div>
-        <div class="chips" role="group" aria-label="What the chart shows" id="series">
-          <button type="button" data-series="mcap" aria-pressed="true">market cap</button><button type="button" data-series="price" aria-pressed="false">price</button>
-        </div>
-        <div class="chips" role="group" aria-label="In" id="cur">
-          <button type="button" data-unit="usd" aria-pressed="true" title="In US dollars, at SOL's price now">$</button><button type="button" data-unit="sol" aria-pressed="false">SOL</button>
-        </div>
-        <div class="chips logc"><button type="button" id="logBtn" aria-pressed="false" title="A log scale: the same rise looks the same size at any price">log</button></div>
-        <span class="sp"></span>
-        <div class="chips zoom" role="group" aria-label="Zoom">
-          <button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zIn" aria-label="Zoom in">+</button>
-        </div>
-        <button type="button" class="q" id="latest" hidden>latest →</button>
-      </div>
-      <div class="s-cv"><p class="s-read" id="read"></p><div id="chart" tabindex="0" role="img" aria-label="The coin's price in candles"></div></div>
-      <figcaption class="s-key">
-        <span><i class="ku"></i>closed up</span><span><i class="kd"></i>closed down</span><span><i class="kg"></i>graduation</span><span><i class="kq"></i>after the trade you are typing</span><span id="keyFloor" title="The price if every token outside the pool were sold back to it"><i class="kf"></i>pool floor</span><span id="keyMine" hidden><i class="km">▲▼</i>your wallet's trades</span><span>drag sideways to look back · pinch, ctrl+wheel or − + to zoom · double-click an axis to fit it</span><span id="keyUsd" hidden></span><span class="kc">chart: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>, Copyright (c) 2025 TradingView, Inc.</span>
-      </figcaption>
-    </figure>
+    <section class="card s-chart c-list" id="trades" aria-labelledby="tradesH">
+    <h2 class="s-lh" id="tradesH">Trades</h2>
     <table class="trades" id="tradeList">
       <thead><tr><th scope="col">when</th><th scope="col">side</th><th scope="col">SOL</th><th scope="col">tokens</th><th scope="col">per 1M</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <p class="c-empty" id="histNote">Reading the trades…</p>
     <button type="button" class="q c-more" id="moreRows" hidden></button>
-    </div>
+    </section>
+  </div>
   </div>
 </section>
 
@@ -387,6 +401,7 @@
   <div class="wrap">
     <h2 id="numH">In numbers.</h2>
     <p class="lead">Read from the pool account on <span data-net="place">devnet</span>. <a id="simLink" href="/sim">Run a coin with these settings in the simulator</a>.</p>
+    <p class="c-about" id="about" hidden></p>
     <dl class="facts" id="facts"></dl>
   </div>
 </section>
@@ -428,23 +443,23 @@ if (N && N.cluster === 'mainnet') {
 if (N && !N.test) { var nf = $('#netFoot'); if (nf) nf.textContent = N.program ? 'not audited · ' : 'not audited'; if (!N.program) $('#progLink').hidden = true; }
 var hush = null;                                       // once the hole is up: an empty hole, held still
 function fail(title, html) {
-  if (hush) hush();
   document.body.classList.remove('reading');
   document.body.classList.add('nocoin');
+  if (hush) hush();
   document.title = 'coin · Nox';
   $('#kicker').textContent = (N && N.label) || 'devnet';
   var h = $('#name'); h.className = 'wait'; h.textContent = title;
   var m = $('#msg'); m.innerHTML = html || ''; m.hidden = !html;
   var qe = $('#quote'); qe.textContent = 'Trading needs the pool, and it could not be read.'; qe._html = null;
 }
-if (!window.BH || !window.NoxCoinChart) { fail('The page did not load all its parts.', '<a href="' + esc(location.pathname + location.search) + '">Reload</a>'); return; }
+if (!window.BH || !window.NoxCoinChart || !window.HoldFill) { fail('The page did not load all its parts.', '<a href="' + esc(location.pathname + location.search) + '">Reload</a>'); return; }
 try { main(); } catch (e) { report(e); fail('Something broke while drawing this coin.', '<a href="/coins">See all coins</a>'); }
 
 function main() {
 var HEX = BH.HEX;                                      // 0 the shadow, 1 the sky, 2..7 deep, purple, violet, lilac, yellow, cream
 var HOLD_MS = 900, SLIP = 100n, REFRESH_MS = 20000;
 var QS; try { QS = new URLSearchParams(location.search); } catch (e) { QS = { get: function () { return null; } }; }
-var HW = 168, HH = 100, PX = 4, PHONE = false;        // the hole's canvas, in its own pixels; PX: css px per pixel, for the hole and the price path
+var HW = 46, HH = 34, PX = 2;                          // the hole's canvas, in its own pixels; PX: css px per pixel
 
 /* number formats (as on the other pages) */
 function fSol(v) { return v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v >= 0.01 || v <= 0 ? v.toFixed(3) : v.toPrecision(2); }
@@ -465,6 +480,7 @@ function isTest(p) { return /^DESKTOP-/i.test(String(p && p.name || '').trim());
 function nameOf(p) { var n = String(p && p.name || '').trim(); return isTest(p) ? 'Test coin' : (n || 'Unnamed coin'); }
 function link(what, id, text) { var u = explorer(what, id); return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + text + ' ↗</a>' : text; }
 function txLink(sig, text) { var u = explorer('tx', sig); return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener" title="the transaction on the explorer">' + text + '</a>' : text; }
+function sleep(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
 function withTimeout(p, ms) { var t; return Promise.race([p, new Promise(function (_, no) { t = setTimeout(function () { no(new Error('timeout')); }, ms); })]).finally(function () { clearTimeout(t); }); }
 function tok(v) { if (v >= 1e4) return fTok(v); if (v <= 0) return '0'; return v.toLocaleString('en-US', { maximumFractionDigits: v < 10 ? 6 : 2 }); }
 function pct(v) { v = Math.abs(v) * 100; return v === 0 ? '0%' : v < 0.01 ? 'under 0.01%' : String(+v.toFixed(2)) + '%'; }
@@ -489,7 +505,7 @@ var amt = $('#amt'), quoteEl = $('#quote'), holdBtn = $('#hold'), holdTxt = $('#
 BH.mark($('#sym'), 2); BH.mark($('#sym1'), 2); BH.favicon();
 if (BH.reduced) document.documentElement.classList.add('still');
 
-/* ================= the hero: the coin's own black hole, on its real pool ================= */
+/* ================= the coin's own black hole, on its real pool: a small one, by its name ================= */
 // before the pool is read it is an empty hole; then the coin's SOL comes in as clumps. Every later read and every
 // confirmed trade goes in through .show (or .follow), so new SOL spirals in, the jets light when the market cap crosses
 // the graduation line and go out when it falls under it again. The disk is full at the real SOL that takes the pool, as
@@ -497,12 +513,12 @@ if (BH.reduced) document.documentElement.classList.add('still');
 var heroCv = $('#heroCv'), stage = $('#stage'), hole = null, holeStill = false;
 function makeHole() {
   if (hole) hole.stop();
-  hole = BH.live(heroCv, { look: BH.look(), state: BH.stateOf({}), w: HW, h: HH, onGraduate: renderHero });   // the words wait for the picture's graduation
+  hole = BH.live(heroCv, { look: BH.look(), state: BH.stateOf({}), w: HW, h: HH, stars: false, clear: true, onGraduate: renderHero });   // the words wait for the picture's graduation
   hole.size(PX);
   holeStill = false;
 }
 makeHole();
-hush = function () { hole.put(BH.look(), BH.stateOf({})); hole.stop(); holeStill = true; };
+hush = function () { hole.put(BH.look(), BH.stateOf({})); hole.stop(); holeStill = true; layout(); };
 function showState(first) {
   var f = BH.fromPool(POOL);                           // lamports to SOL, and the look of the coin's launch settings
   if (first) {
@@ -519,7 +535,8 @@ stage.addEventListener('pointermove', function (e) {
 });
 stage.addEventListener('pointerleave', function () { hole.lean(0); });
 
-var KEY = 'disk: real SOL in the pool, full at the graduation line', KEY_GRAD = 'disk: real SOL in the pool · jets: graduated';   // one line on a phone
+// what the picture is, for a pointer resting on it and for screen readers
+var KEY = 'The pool as a black hole: its disk is the real SOL in it, full at the graduation line', KEY_GRAD = 'The pool as a black hole: its disk is the real SOL in it, and its jets are lit, as the coin is graduated';
 function renderHero() {
   if (!POOL || !ST) return;
   var grad = ST.graduated && hole.graduated;           // the words switch when the picture graduates
@@ -528,24 +545,68 @@ function renderHero() {
   setText('#nSol', fSol(ST.realSol));
   // a coin from the program's first rules is graduated for good, sold down or not: no line in real SOL to be over
   setText('#nSolL', !grad ? 'of ' + fSol(ST.graduationSol) + ' to graduate' : Chain.isLegacy(POOL) ? 'graduated under the program\'s first rules' : 'over the ' + fSol(ST.graduationSol) + ' line: graduated');
-  setText('#legend', grad ? KEY_GRAD : KEY);
+  var key = grad ? KEY_GRAD : KEY;
+  if (stage.title !== key) { stage.title = key; stage.setAttribute('aria-label', key); }
   paintStatus();
 }
 function paintStatus() {
   if (!POOL) return;
   var s = lastRead ? Math.round((Date.now() - lastRead) / 1000) : 0;
   var age = s < 5 ? 'just now' : s < 90 ? s + ' s ago' : Math.round(s / 60) + ' min ago';
-  setText('#status', PINNED ? 'not read: a copy' : (PHONE ? '' : 'read ') + age + (readFail ? ', ' + (readFail > 1 ? readFail + ' reads' : 'last read') + ' timed out' : ''));
+  setText('#status', PINNED ? 'not read: a copy' : 'read ' + age + (readFail ? ', ' + (readFail > 1 ? readFail + ' reads' : 'last read') + ' timed out' : ''));
 }
 setInterval(paintStatus, 5000);
 
+var BUSIEST = false;                                 // no coin was named: this is the one most traded
 function renderHead(busiest) {
+  BUSIEST = !!busiest;
   var p = POOL, nm = nameOf(p), sym = String(p.symbol || '').trim();
   document.title = nm + ' · Nox';
   var h = $('#name'); h.className = '';
   h.innerHTML = esc(nm) + (sym ? '<span class="sym">$' + esc(sym) + '</span>' : '');
-  $('#kicker').innerHTML = busiest ? 'the busiest coin on ' + place + ' · <a href="/coins">all coins</a>' : isTest(p) ? 'a test coin on ' + place : 'a coin on ' + place;
+  $('#kicker').innerHTML = busiest ? 'the busiest coin · <a href="/coins">all coins</a>' : isTest(p) ? 'a test coin on ' + place : 'a coin on ' + place;
   $('#msg').hidden = true;
+  loadFiles(p);
+}
+
+/* ================= the image, the words and the links the coin was launched with ================= */
+// the launch page stores them on IPFS and seals their address in the coin; the site serves them back at /ipfs/<cid>,
+// each checked against its cid (server/files.mjs). Only those: a coin with any other link keeps its hole, and nothing
+// of another site's is loaded here
+var FILES_OF = null, CID = /^https:\/\/www\.noxdex\.fun\/ipfs\/(bafkrei[a-z2-7]{52})$/;
+function cidOf(u) { var m = CID.exec(String(u || '')); return m ? m[1] : null; }
+// key: the coin it is of; n: the tries before this one (two more, as the image may reach the file host after the words)
+function showImage(src, key, n) {
+  var im = $('#coinImg');
+  if (!src) { im.onload = im.onerror = null; im.hidden = true; im.removeAttribute('src'); $('#main').classList.remove('has-img'); return; }
+  im.onload = function () { im.hidden = false; $('#main').classList.add('has-img'); };
+  im.onerror = function () { showImage(null); if (n < 2) setTimeout(function () { if (FILES_OF === key) showImage(src, key, n + 1); }, 4000 * (n + 1)); };
+  im.src = src;
+}
+// a link as a person wrote it: https only, named by where it really goes. Of a long host its end is kept: whose it is
+function linkOut(u) {
+  var x; try { x = new URL(String(u)); } catch (e) { return ''; }
+  if (x.protocol !== 'https:' || x.username || x.password) return '';
+  var h = x.hostname.replace(/^www\./, ''), nm = /^(x|twitter)\.com$/.test(h) ? 'x' : /^(t\.me|telegram\.me)$/.test(h) ? 'telegram' : h.length > 28 ? '…' + h.slice(-27) : h;
+  return '<a href="' + esc(x.href) + '" title="' + esc(x.hostname) + '" target="_blank" rel="noopener noreferrer nofollow ugc">' + esc(nm) + ' ↗</a>';
+}
+async function loadFiles(p) {
+  var uri = String(p.uri || ''), key = String(p.mint) + '|' + uri, cid = cidOf(uri), j = null;
+  if (key === FILES_OF) return;
+  FILES_OF = key;
+  showImage(null); $('#links').hidden = $('#about').hidden = true;
+  // a coin launched a moment ago may not be there at the first ask
+  for (var i = 0; cid && !j && i < 3; i++) {
+    if (i) await sleep(4000 * i);
+    if (FILES_OF !== key) return;
+    try { var res = await withTimeout(fetch('/ipfs/' + cid), 12000); if (res.ok) j = await res.json(); } catch (e) { /* asked again, then the hole stays */ }
+  }
+  if (FILES_OF !== key || !j || typeof j !== 'object') return;
+  var pic = cidOf(j.image), about = typeof j.description === 'string' ? j.description.trim().slice(0, 1000).replace(/\s*\n\s*\n\s*/g, '\n\n') : '';
+  if (pic) showImage('/ipfs/' + pic, key, 0);
+  var out = [j.website, j.twitter, j.telegram].map(function (u) { return u ? linkOut(u) : ''; }).filter(Boolean).join('');
+  if (out) { $('#links').innerHTML = out; $('#links').hidden = false; }
+  if (about) { $('#about').textContent = about; $('#about').hidden = false; }
 }
 
 /* ================= the strip: this coin's latest trades, newest first, each a link to its transaction ================= */
@@ -895,7 +956,8 @@ var TF = null, SERIES = 'mcap', LOG = false, CANDLES = [];
 var UNIT = 'usd', USD = null, USD_FROM = '', USD_AT = 0;          // USD_AT: when the server read it (a price over 10 min old is none)
 function inUsd() { return UNIT === 'usd' && USD > 0; }
 var TFS = [60, 900, 3600, 14400, 86400], MAX_CANDLES = 3000;
-function chartH() { var w = document.documentElement.clientWidth; return w >= 1040 ? 440 : w >= 760 ? 380 : 320; }
+// on a wide screen the chart takes what is left of the first screen under the coin's row, its own toolbar and key counted
+function chartH() { var w = document.documentElement.clientWidth; return w > 900 ? Math.max(360, Math.min(620, viewH() - 330)) : w >= 760 ? 380 : 300; }
 var chart = new NoxCoinChart(chartEl, { height: chartH,
   onHover: function (k) { renderRead(); rowsOn(k >= 0 && CANDLES[k] ? CANDLES[k].ev : hi >= 0 ? [hi] : []); },
   onView: function () { latestBtn.hidden = chart.following; } });
@@ -1214,7 +1276,7 @@ function renderQuote() {
   drawChart();
   paintHold();
 }
-function holdLabel(t) { holdTxt.textContent = t; holdFill.textContent = t; }   // the yellow fill carries the same words, dark
+function holdLabel(t) { if (holdTxt.textContent !== t) holdTxt.textContent = holdFill.textContent = t; }   // the yellow fill carries the same words, dark
 function paintHold() {
   paintBatch();
   var w = window.Wallet && Wallet.current, ph = batchPhase(), verb = ph === 'open' ? 'commit' : side;
@@ -1228,7 +1290,7 @@ function paintHold() {
   if (!w) { holdLabel('Connect a wallet to ' + verb); holdBtn.disabled = !POOL; holdBtn.classList.remove('ready'); return; }
   holdBtn.disabled = !(Q && Q.q);
   holdBtn.classList.toggle('ready', !holdBtn.disabled);
-  holdLabel(holdBtn.classList.contains('holding') ? 'Keep holding…' : 'Hold to ' + verb);
+  holdLabel('Hold to ' + verb);                        // the same words while it is held: only the yellow moves
 }
 function paintHoldings() {
   var w = window.Wallet && Wallet.current, el = $('#holdings');
@@ -1262,8 +1324,8 @@ maxBtn.addEventListener('click', function () {
   amt.value = maxText; renderQuote(); amt.focus();
 });
 
-/* hold to confirm */
-var holdT = 0;
+/* hold to confirm: the fill is assets/hold.js's */
+var holdT = 0, holdFx = HoldFill(holdFill.parentNode);
 function holdStart(e) {
   if (e.type === 'keydown') { if (e.key !== ' ' && e.key !== 'Enter') return; if (e.repeat) { e.preventDefault(); return; } }
   if (e.type === 'pointerdown' && e.pointerType === 'mouse' && e.button !== 0) return;
@@ -1271,10 +1333,10 @@ function holdStart(e) {
   e.preventDefault();
   if (!(window.Wallet && Wallet.current)) { connectWallet(); return; }
   if (holdBtn.classList.contains('holding')) return;
-  holdBtn.classList.add('holding'); paintHold();
-  holdT = setTimeout(function () { holdBtn.classList.remove('holding'); execute(); }, HOLD_MS);
+  holdBtn.classList.add('holding'); holdFx.start(HOLD_MS);
+  holdT = setTimeout(function () { holdBtn.classList.remove('holding'); holdFx.done(); execute(); }, HOLD_MS);
 }
-function holdStop() { if (!holdBtn.classList.contains('holding')) return; clearTimeout(holdT); holdBtn.classList.remove('holding'); paintHold(); }
+function holdStop() { if (!holdBtn.classList.contains('holding')) return; clearTimeout(holdT); holdBtn.classList.remove('holding'); holdFx.back(); }
 holdBtn.addEventListener('pointerdown', holdStart);
 holdBtn.addEventListener('keydown', holdStart);
 ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur'].forEach(function (n) { holdBtn.addEventListener(n, holdStop); });
@@ -1346,7 +1408,7 @@ async function execute(x) {
     sig = await Chain.send(built, w);
     noteHTML('Done: ' + link('tx', sig, 'the signature ' + esc(shortKey(sig))) + '. Reading the new pool…');
     await refresh(true);
-    noteHTML('Done: ' + link('tx', sig, 'the signature ' + esc(shortKey(sig))) + '. The hole is the pool after it.');
+    noteHTML('Done: ' + link('tx', sig, 'the signature ' + esc(shortKey(sig))) + '.');
   } catch (e) {
     if (e && e.signature) noteHTML(esc(sendError(e)) + ' ' + link('tx', e.signature, 'See it on the explorer'), true);
     else note(sendError(e), true);
@@ -1614,7 +1676,10 @@ function applyPool(p) {
   // this coin's batch settled while the page was open (a refund too)
   var settledNow = !first && POOL.opening && POOL.opening.state === 'open' && p.opening && p.opening.state !== 'open';
   if (p.lineSol === undefined && window.Chain && Chain.lineSol) p.lineSol = Chain.lineSol(p);   // a pool shown by hand (__coin.show) may come without it
+  // the node may serve a new coin's pool before its mint, which carries its name and its files' address
+  var named = !first && (p.name || p.uri) && (p.name !== POOL.name || p.uri !== POOL.uri);
   POOL = p; lastRead = Date.now(); readFail = 0;
+  if (named) renderHead(BUSIEST);
   if (!diff) { paintStatus(); return false; }
   showState(first);
   renderHero(); renderFacts(); renderQuote(); paintClaim();
@@ -1798,7 +1863,7 @@ async function boot() {
   HIST = null; clearTimeout(backfillT); if (histCtl) histCtl.abort(); waitRounds = 0; behindRounds = 0;
   TF = null; hi = -1; allRows = false; histStale = false; chart.fit(); drawChart();   // a new coin: its own interval, the newest candles
   document.body.classList.remove('nocoin'); document.body.classList.add('reading');
-  if (holeStill) makeHole();                           // moving again after a failed read and "try again"
+  if (holeStill) { makeHole(); layout(); }             // moving again after a failed read and "try again", small by the name
   $('#name').className = 'wait'; $('#name').textContent = 'Reading the coin from ' + place + '…'; $('#msg').hidden = true;
   try {
     if (mintParam) {
@@ -1822,43 +1887,30 @@ async function boot() {
   }
   document.body.classList.remove('reading');
   if (p.opening && p.opening.state === 'open') measureClock();   // the batch's window is on the chain's clock (the 1 s tick redraws)
-  applyPool(p); renderHead(busiest); layout();          // the name's height moves the hole down
+  applyPool(p); renderHead(busiest); layout();
   paintHoldings(); readWal(); readSeat();               // later reads: readAll, and a wallet that connects (onWallet)
   loadHistory();
   BIRTH = null; birthTries = 0; birthFollows = 0; birthLate = 0; birthPaused = false; creatorHold = null; clearTimeout(birthT); $('#born').hidden = true;
   loadBirth();
 }
 
-/* ================= sizes: one pixel for the hole and the price path, in whole device pixels ================= */
-var tileUrl = BH.starTile(128), heroEl = $('.hero');
+/* ================= sizes: the hole in whole device pixels, the chart by the screen's height ================= */
 var lastW = 0, lastH = 0;
-function viewH() { return Math.round((window.visualViewport && visualViewport.height) || innerHeight || document.documentElement.clientHeight); }
+function viewH() { return document.documentElement.clientHeight || innerHeight; }   // not the visual viewport's: a pinch or a keyboard on the screen would shrink the chart
 function layout() {
-  var cw = document.documentElement.clientWidth, vh = viewH(), phone = cw < 760;
-  lastW = cw; lastH = vh; PHONE = phone;
-  // 4 css px a pixel at most, so the hole is one size from a laptop up; it shrinks to the column's width, and to the
-  // first screen's height down to 3 (the numbers and the line under it need about 120 px)
-  var availW = $('#main').clientWidth;
-  var top = heroCv.getBoundingClientRect().top + (window.scrollY || 0), availH = vh - top - 120;
-  PX = Math.max(2, Math.min(4, Math.floor(availW / HW), Math.max(3, Math.floor(availH / HH))));
-  if (HW * PX > cw - 16) PX = BH.fitPx(cw - 24, HW);   // under 344 px wide: smaller than 2, in whole device pixels
-  var d = hole.size(PX), wide = phone ? '' : (HW * d) + 'px';
-  $('#nums').style.maxWidth = $('#ctl').style.maxWidth = wide;    // under the hole's two edges; a phone gives them the column
-  // the sky behind: the hole's own stars, tiled at its pixel, so the canvas has no edge
-  heroEl.style.backgroundImage = 'url(' + tileUrl + ')'; heroEl.style.backgroundSize = 128 * BH.devPx(PX) + 'px';
-  renderHero(); chart.resize();
+  lastW = document.documentElement.clientWidth; lastH = viewH();
+  hole.size(PX = document.body.classList.contains('nocoin') ? 3 : 2);   // small by the name; larger when there is no coin to show
+  renderHero(); if (chart) chart.resize();
 }
 // re-lay out when the width changes (a phone's address bar showing or hiding only changes the height: ignored there)
 var rz = 0;
 function maybeLayout() {
   clearTimeout(rz);
-  rz = setTimeout(function () { var cw = document.documentElement.clientWidth, vh = viewH(); if (cw !== lastW || (cw >= 760 && Math.abs(vh - lastH) > 40)) layout(); }, 140);
+  rz = setTimeout(function () { var cw = document.documentElement.clientWidth, vh = viewH(); if (cw !== lastW || (cw > 900 && Math.abs(vh - lastH) > 40)) layout(); }, 140);
 }
 addEventListener('resize', maybeLayout);
 addEventListener('load', maybeLayout);
 if (window.visualViewport) visualViewport.addEventListener('resize', maybeLayout);
-// the name's height (and so where the hole starts) is known once the fonts are in
-try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { layout(); }); } catch (e) {}
 // a window moved to a screen with another pixel ratio: whole device pixels again
 (function watchRatio() {
   try { matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)').addEventListener('change', function () { layout(); watchRatio(); }, { once: true }); } catch (e) {}

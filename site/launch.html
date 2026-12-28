@@ -16,52 +16,68 @@
 [hidden] { display: none !important; }
 .still .tick .tag i, .still .tape .new { animation: none; }   /* ?motion=reduce, as nox.css does for the system setting */
 
-/* ---------- the sky: the hole's own stars behind the preview only, so the canvas never shows an edge while the
-   preview stays in view, and the form's small text has none behind it. Wide, they fill the preview's column down
-   the whole form (layout() sets --sky-w to the middle of the gap); narrow, they fade out just under the preview
-   (layout() sets --sky-h) ---------- */
-.l-main > * { position: relative; z-index: 1; }
-.l-sky::before { content: ''; position: absolute; left: 0; top: 0; width: var(--sky-w, 100%); height: var(--sky-h, calc(100% + 128px)); background-image: var(--stars, none); background-size: var(--stars-size, 384px); background-repeat: repeat; image-rendering: pixelated; -webkit-mask-image: linear-gradient(#000 calc(100% - var(--sky-fade, 200px)), transparent); mask-image: linear-gradient(#000 calc(100% - var(--sky-fade, 200px)), transparent); pointer-events: none; z-index: -1; }
-.l-sky { isolation: isolate; }
-
-/* ---------- the preview: the name, the hole, the numbers its settings give; it stays in view while the form scrolls ---------- */
-.l-grid { display: grid; grid-template-columns: minmax(0, 1fr) 480px; gap: 48px clamp(40px, 5vw, 72px); align-items: start; padding-top: 10px; padding-bottom: 0; }
-.l-stage { position: sticky; top: 16px; text-align: center; min-width: 0; }
-.l-stage .kick { margin-bottom: 14px; }
+/* ---------- the preview: the coin as its page will show it, and its hole, the only one here; it stays in view while the
+   form scrolls ---------- */
+.l-grid { display: grid; grid-template-columns: minmax(0, 1fr) 480px; gap: 40px clamp(40px, 7vw, 104px); align-items: start; padding-top: 18px; padding-bottom: 0; }
+.l-stage { position: sticky; top: 32px; min-width: 0; }
 .kick.live::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 10px; background: var(--f-yellow); vertical-align: .05em; }
+.pv { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+.pv-t { min-width: 0; }
+.pv img { --s: 3px; flex: none; width: 64px; height: 64px; object-fit: cover; background: var(--f-deep); clip-path: var(--step); }
 /* one line, whatever the name: the hole under it never moves while it is typed */
-.l-stage h1 { font-size: clamp(30px, 3.6vw, 52px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px .06em; }
-.l-stage h1.long { font-size: clamp(24px, 2.6vw, 38px); }
-.l-stage h1.longer { font-size: clamp(19px, 1.9vw, 28px); }
+.l-stage h1 { font-size: clamp(28px, 3vw, 42px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: .06em; }
+.l-stage h1.long { font-size: clamp(22px, 2.2vw, 32px); }
+.l-stage h1.longer { font-size: clamp(17px, 1.6vw, 24px); }
 .l-stage .ph { color: var(--f-mute); }
-.pv-sym { margin-top: 10px; font-size: 12px; letter-spacing: .08em; min-height: 1.65em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stage { display: flex; justify-content: center; margin-top: clamp(4px, 1.4vh, 16px); }
-/* four number blocks under the hole's two edges, then one line: what the picture shows */
-.nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 12px auto 0; text-align: left; }
+.pv-sym { margin-top: 6px; font-size: 12px; letter-spacing: .08em; min-height: 1.65em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage { display: flex; justify-content: center; margin-top: 8px; }
+.nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin-top: 8px; padding-top: 18px; border-top: 1px dashed var(--f-line); }
 .nums .n b { font-size: clamp(20px, 1.9vw, 28px); }
 .nums .n span { white-space: normal; }
 .nums.off b { color: var(--f-mute); }
-.ctl { margin: 14px auto 0; padding-top: 11px; border-top: 1px dashed var(--f-line); font-size: 11px; color: var(--f-mute); text-align: left; min-height: calc(1.65em + 12px); }
-.ctl.bad { color: var(--f-yellow); }
+.ctl { margin-top: 14px; font-size: 11px; color: var(--f-yellow); }
+.ctl:not(.bad) { display: none; }                    /* a line only when the picture is not what the fields say */
 
 /* ---------- the form: steps on the dark ground, a dashed line between them ---------- */
-.l-form { min-width: 0; padding-top: 4px; }
-.blk { margin-top: 44px; padding-top: 22px; border-top: 1px dashed var(--f-line2); }
+.l-form { min-width: 0; }
+.blk { margin-top: 40px; padding-top: 24px; border-top: 1px dashed var(--f-line); }
 form > .blk:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-.lede { margin-top: 8px; font: 850 22px/1.1 var(--f-head); font-stretch: 118%; text-transform: uppercase; }
 
-/* the four ready-made settings: outlined cards, as on the landing */
-.presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
-.preset { display: block; width: 100%; min-width: 0; text-align: left; }
-.preset .card { padding: 14px 14px 16px; }
-.preset canvas { margin: 0 auto 12px; }
-.preset dl { display: grid; gap: 3px; margin: 0; font-size: 11px; }
-.preset dl div { display: flex; justify-content: space-between; gap: 8px; }   /* each row its own two ends, so a narrow card still fits the longest pair */
-.preset dt { color: var(--f-mute); }
-.preset dt { white-space: nowrap; }
-.preset dd { margin: 0; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.preset:hover:not(:disabled) .card { background: var(--f-line2); }
-.preset[aria-pressed="true"] .card, .preset[aria-pressed="true"]:hover .card { background: var(--f-yellow); }
+/* the coin: its image as a square to press or drop a file on, its name and symbol beside it */
+.coin { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 18px; }
+.coin .fld:first-child { margin-top: 0; }
+.coin .fld { margin-top: 14px; }
+.pic { --s: 4px; position: relative; isolation: isolate; display: block; width: 116px; height: 116px; background: var(--f-line2); clip-path: var(--step); text-align: center; font-size: 11px; line-height: 1.5; color: var(--f-mute); touch-action: manipulation; }
+.pic::before { content: ''; position: absolute; inset: 2px; background: var(--f-bg); clip-path: var(--step); z-index: -1; }
+.pic:hover:not(:disabled), .pic.over, .pic:focus-visible { background: var(--f-yellow); color: var(--f-cream); }
+.pic:disabled { background: var(--f-line); cursor: default; }
+.pic b { display: block; margin-bottom: 4px; font-size: 22px; font-weight: 500; line-height: 1; color: var(--f-yellow); }
+.pic:disabled b { color: var(--f-mute); }
+.pic img { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); object-fit: cover; clip-path: var(--step); background: var(--f-deep); }
+.pic-x { display: block; width: 116px; margin-top: 8px; font-size: 11px; text-align: center; }
+.area { display: block; width: 100%; min-height: 84px; margin-top: 8px; padding: 10px 12px; resize: vertical; font: 400 13px/1.6 var(--f-mono); font-stretch: 87.5%; color: var(--f-cream); caret-color: var(--f-yellow); background: none; border: 2px solid var(--f-line2); border-radius: 0; outline: none; }
+.area:focus { border-color: var(--f-yellow); }
+.area::placeholder { color: var(--f-mute); opacity: .7; }
+.area:read-only { color: var(--f-mute); }
+
+/* what most people leave as it is, folded away: one line each, opened by a press */
+.more { margin-top: 18px; }
+.more summary { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 12px; color: var(--f-mute); cursor: pointer; list-style: none; -webkit-user-select: none; user-select: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::before { content: '+'; flex: none; width: 1ch; color: var(--f-yellow); }
+.more[open] summary::before { content: '−'; }
+.more summary:hover, .more summary:focus-visible, .more[open] summary { color: var(--f-cream); }
+.more summary b { color: var(--f-cream); font-weight: 500; }
+.more .fld:first-of-type { margin-top: 14px; }
+
+/* the four ready-made settings, one line each */
+.presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.preset { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; padding: 13px 14px 12px; font-size: 13px; line-height: 1.2; font-variant-numeric: tabular-nums; text-align: left; box-shadow: inset 0 0 0 2px var(--f-line); }
+.preset span { white-space: nowrap; }
+.preset span + span { font-size: 11px; color: var(--f-mute); }
+.preset:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--f-line2); }
+.preset[aria-pressed="true"], .preset[aria-pressed="true"]:hover { box-shadow: inset 0 0 0 2px var(--f-yellow); }
+.preset[aria-pressed="true"] span:first-child { color: var(--f-yellow); }
 .preset:disabled { cursor: default; }
 
 .fld { margin-top: 24px; }
@@ -87,20 +103,18 @@ form > .blk:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .st::before { content: ''; position: absolute; inset: 2px; background: var(--f-bg); clip-path: var(--step); z-index: -1; }
 .st:hover:not(:disabled), .st:focus-visible { background: var(--f-yellow); }
 .st:disabled { background: var(--f-line); color: var(--f-mute); cursor: default; }
-.opens-h { margin-top: 26px; }
-.opens-h p { color: var(--f-cream); }
 .opens { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 8px; }
 .opens button { display: inline-flex; align-items: center; gap: 9px; padding: 5px 0; font: 500 13px/1.3 var(--f-mono); color: var(--f-mute); }
 .opens button:hover, .opens button[aria-pressed="true"] { color: var(--f-cream); }
 .opens button:disabled { cursor: default; }
 .opens i { width: 9px; height: 9px; box-shadow: inset 0 0 0 1px var(--f-line2); }
 .opens button[aria-pressed="true"] i { box-shadow: none; background: var(--f-yellow); }
-.msg { font-size: 11px; line-height: 1.6; color: var(--f-mute); margin-top: 8px; min-height: 1.6em; overflow-wrap: anywhere; }
+.msg { font-size: 11px; line-height: 1.6; color: var(--f-mute); margin-top: 8px; overflow-wrap: anywhere; }
+.msg:empty { display: none; }
 .msg b { color: var(--f-cream); font-weight: 600; }
 .msg.bad { color: var(--f-yellow); }
 .msg.bad::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 9px; background: var(--f-yellow); vertical-align: .02em; }
 .msg small { display: block; font-size: 10.5px; margin-top: 3px; color: var(--f-mute); }
-.msg img { width: 28px; height: 28px; object-fit: cover; vertical-align: middle; margin-right: 10px; image-rendering: auto; }
 .fixed { margin-top: 24px; font-size: 11px; color: var(--f-mute); max-width: 46ch; }
 .fixed b { color: var(--f-cream); font-weight: 600; }
 .fixed a { color: var(--f-cream); text-underline-offset: 4px; }
@@ -114,20 +128,10 @@ form > .blk:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .wal .sh { color: var(--f-yellow); text-decoration: underline; text-underline-offset: 4px; }
 .row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .wnote { font-size: 11px; color: var(--f-mute); min-height: 1.65em; text-align: right; }
-.gate { margin-top: 6px; font-size: 12px; color: var(--f-mute); max-width: 48ch; }
-/* hold to confirm: an outlined pixel button that fills with yellow in steps while held (as on the coin page) */
-.hold { --s: 3px; --edge: var(--f-line2); position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; width: 100%; height: 54px; margin-top: 18px; background: var(--edge); clip-path: var(--step); color: var(--f-cream); font: 850 13px/1 var(--f-head); font-stretch: 125%; text-transform: uppercase; letter-spacing: .06em; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
-.hold::before { content: ''; position: absolute; inset: 2px; background: var(--f-bg); clip-path: var(--step); z-index: -1; }
-.hold.ready { --edge: var(--f-yellow); }
-.hold i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--f-yellow); color: var(--f-bg); font-style: normal; clip-path: inset(0 100% 0 0); }
-.hold.holding i { clip-path: inset(0 0 0 0); transition: clip-path .9s steps(12, end); }
-.hold.busy::before { background: var(--f-deep); }
-.hold:disabled { cursor: default; }
-.hold:disabled:not(.busy) { --edge: var(--f-line); color: var(--f-mute); }
-.hold.team:disabled { --edge: var(--f-line2); color: var(--f-cream); }
-/* keyboard focus, inside the pixel corners (they clip an outline): a yellow edge, a dark line, a yellow line */
-.hold:focus-visible { --edge: var(--f-yellow); }
-.hold:focus-visible::before { box-shadow: inset 0 0 0 2px var(--f-bg), inset 0 0 0 4px var(--f-yellow); }
+.wal:empty { display: none; }
+.gate { margin-top: 12px; font-size: 12px; color: var(--f-mute); max-width: 48ch; }
+.hold-b { margin-top: 18px; }
+.hold-b.team:disabled { --edge: var(--f-line2); color: var(--f-cream); }
 #gateKey { margin-top: 14px; font-size: 12px; }
 .status { margin-top: 12px; font-size: 11px; line-height: 1.6; color: var(--f-mute); min-height: 1.6em; overflow-wrap: anywhere; }
 .status a { color: var(--f-cream); }
@@ -143,51 +147,47 @@ form > .blk:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 
 /* ---------- what every coin gets: a flat list, two columns ---------- */
 #gets { padding-bottom: 0; }
-.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, auto); grid-auto-flow: column; column-gap: clamp(32px, 6vw, 96px); margin: clamp(36px, 5vw, 56px) 0 0; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, auto); grid-auto-flow: column; column-gap: clamp(32px, 6vw, 96px); margin: clamp(36px, 5vw, 56px) 0 0; }
 .f { display: grid; grid-template-columns: 10em minmax(0, 1fr); gap: 16px; padding: 14px 0 15px; border-top: 1px solid var(--f-line); }
-.f:nth-child(4), .f:last-child { border-bottom: 1px solid var(--f-line); }
+.f:nth-child(2), .f:last-child { border-bottom: 1px solid var(--f-line); }
 .f dt { color: var(--f-mute); font-size: 11px; line-height: 1.95; }
 .f dd { margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .f dd .mute { display: block; font-size: 11px; }
-.f dd .y { display: block; font-size: 11px; margin-top: 2px; }
 .foot { margin-top: clamp(72px, 12vw, 140px); }
 
-/* a small laptop: the preview's column is narrow, so its four numbers go two by two */
-@media (min-width: 1001px) and (max-width: 1180px) {
-  .nums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
-}
 @media (max-width: 1000px) {
   .l-grid { grid-template-columns: minmax(0, 1fr); }
-  .l-stage { position: static; }
+  .l-stage { position: static; width: 100%; max-width: 560px; justify-self: center; }
   .l-form { width: 100%; max-width: 560px; justify-self: center; }
 }
 @media (max-width: 760px) {
-  .l-grid { gap: 40px; padding-top: 4px; }
-  .l-stage .kick { margin-bottom: 10px; }
-  .l-stage h1 { font-size: clamp(28px, 8.6vw, 40px); }
-  .l-stage h1.long { font-size: clamp(22px, 6.4vw, 30px); }
-  .l-stage h1.longer { font-size: clamp(17px, 4.8vw, 22px); }
-  .nums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+  .l-grid { gap: 32px; padding-top: 4px; }
+  .pv img { width: 56px; height: 56px; }
+  .l-stage h1 { font-size: clamp(26px, 8vw, 36px); }
+  .l-stage h1.long { font-size: clamp(20px, 6vw, 28px); }
+  .l-stage h1.longer { font-size: clamp(15px, 4.4vw, 20px); }
+  .stage { margin-top: 14px; }
+  .nums { margin-top: 14px; padding-top: 14px; }
   .nums .n b { font-size: 22px; }
-  .nums .n span { font-size: 10.5px; }
-  .lede { font-size: 20px; }
   .inp input, .inp .cur { font-size: 22px; }
-  .inp.title input { font-size: 25px; }
+  .inp.title input { font-size: 23px; }
   .need-n { font-size: 28px; }
   .facts { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
-  .f:nth-child(4):not(:last-child) { border-bottom: 0; }
+  .f:nth-child(2):not(:last-child) { border-bottom: 0; }
   .f { grid-template-columns: 8.6em minmax(0, 1fr); gap: 12px; }
   .f dd { font-size: 12px; }
 }
 @media (max-width: 560px) {
   .tick .tag { padding-left: 16px; }
-  .presets { gap: 10px; }
-  .preset .card { padding: 12px 12px 14px; }
-  .preset dl { font-size: 10px; gap: 2px; }
+  .coin { grid-template-columns: 96px minmax(0, 1fr); gap: 16px; }
+  .pic, .pic-x { width: 96px; }
+  .pic { height: 96px; }
+  .preset { padding: 12px 11px 11px; font-size: 12px; }
 }
 @media (max-width: 359px) { .presets { grid-template-columns: minmax(0, 1fr); } }
 </style>
 <script defer src="/assets/bh.js"></script>
+<script defer src="/assets/hold.js"></script>
 <script defer src="/net.js"></script>
 <script defer src="/vendor/chain.js"></script>
 <script defer src="/assets/wallet.js"></script>
@@ -211,97 +211,111 @@ form > .blk:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 </header>
 
 <main class="l-main" id="top">
-  <div class="l-sky" id="sky">
   <div class="wrap l-grid">
     <!-- ===== the preview: the disk is the real SOL a first buy puts in, full size at the graduation line; the jets are lit while the market cap is over the line ===== -->
     <section class="l-stage" id="stageCol" aria-label="Preview of the new coin">
       <p class="kick" id="kick">new coin · preview</p>
-      <h1 class="ph" id="pvName">Your coin</h1>
-      <p class="pv-sym ph" id="pvSym">SYMBOL</p>
+      <div class="pv">
+        <img id="pvImg" alt="" hidden>
+        <div class="pv-t"><h1 class="ph" id="pvName">Your coin</h1><p class="pv-sym ph" id="pvSym">SYMBOL</p></div>
+      </div>
       <div class="stage" id="stage" role="img" aria-label="The new coin as a black hole."><canvas id="cv" aria-hidden="true"></canvas></div>
       <div class="nums" id="nums">
-        <div class="n"><b id="nPx">0.0300</b><span class="l1">SOL / 1M tokens</span><span class="mute">at open</span></div>
-        <div class="n"><b id="nG">82.25</b><span class="l1">SOL to graduate</span><span class="mute">real, from launch</span></div>
-        <div class="n"><b id="nM">420</b><span class="l1" id="nMl">SOL market cap</span><span class="mute" id="nMx">graduates, 14×</span></div>
-        <div class="n"><b id="nP">20%</b><span class="l1">of every fee</span><span class="mute">stays in the pool</span></div>
+        <div class="n"><b id="nV">30</b><span class="l1" id="nVl">SOL market cap</span><span class="mute">at open</span></div>
+        <div class="n"><b id="nM">420</b><span class="l1" id="nMl">SOL market cap</span><span class="mute" id="nMx">graduates, 82.25 SOL in</span></div>
       </div>
-      <p class="ctl" id="legend" aria-hidden="true">disk: empty until the first buy, full at graduation</p>
+      <p class="ctl" id="legend" aria-hidden="true"></p>
     </section>
 
     <div class="l-form">
       <form id="form" novalidate autocomplete="off">
-        <section class="blk" aria-labelledby="set-h">
-          <p class="kick" id="set-h">01 · settings</p>
-          <p class="lede">Set at launch, kept for life.</p>
-          <div class="presets" id="presets" role="group" aria-label="Ready-made settings"></div>
-
-          <div class="fld">
-            <div class="fld-head"><label for="fV">starting market cap<span class="vh" data-cur> in SOL</span></label><span id="bV">1 to 1,000 SOL</span></div>
-            <div class="inp" id="iV"><span class="cur" hidden>$</span><input id="fV" name="start" inputmode="decimal" spellcheck="false" maxlength="24" aria-describedby="mV rate"><span class="unit">SOL</span><button type="button" class="st" data-f="v" data-d="-1" aria-label="Lower starting market cap">−</button><button type="button" class="st" data-f="v" data-d="1" aria-label="Higher starting market cap">+</button></div>
-            <p class="msg" id="mV" aria-live="polite"></p>
+        <section class="blk" aria-labelledby="coin-h">
+          <p class="kick" id="coin-h">01 · the coin</p>
+          <div class="coin">
+            <div>
+              <button type="button" class="pic" id="pic" aria-describedby="mPic"><span id="picWords"><b aria-hidden="true">+</b>image</span><img id="picImg" alt="" hidden></button>
+              <input type="file" id="fPic" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" hidden>
+              <button type="button" class="q pic-x" id="picX" hidden>remove</button>
+            </div>
+            <div>
+              <div class="fld">
+                <div class="fld-head"><label for="fName">name</label><span class="ct" id="ctName"></span></div>
+                <div class="inp title" id="iName"><input id="fName" name="name" spellcheck="false" placeholder="Name" aria-describedby="mName"></div>
+                <p class="msg" id="mName" aria-live="polite"></p>
+              </div>
+              <div class="fld">
+                <div class="fld-head"><label for="fSym">symbol</label><span class="ct" id="ctSym"></span></div>
+                <div class="inp" id="iSym"><input id="fSym" name="symbol" spellcheck="false" autocapitalize="characters" placeholder="SYMBOL" aria-describedby="mSym"></div>
+                <p class="msg" id="mSym" aria-live="polite"></p>
+              </div>
+            </div>
           </div>
-          <div class="fld">
-            <div class="fld-head"><label for="fM">graduation market cap<span class="vh" data-cur> in SOL</span></label><span id="bM">60 to 3,000 SOL</span></div>
-            <div class="inp" id="iM"><span class="cur" hidden>$</span><input id="fM" name="graduation" inputmode="decimal" spellcheck="false" maxlength="24" aria-describedby="mM rate"><span class="unit">SOL</span><button type="button" class="st" data-f="m" data-d="-1" aria-label="Lower graduation market cap">−</button><button type="button" class="st" data-f="m" data-d="1" aria-label="Higher graduation market cap">+</button></div>
-            <p class="msg" id="mM" aria-live="polite"></p>
-            <p class="rate" id="rate">In SOL until SOL’s price in dollars loads.</p>
+          <p class="msg" id="mPic" aria-live="polite"></p>
+          <div class="fld" id="words">
+            <div class="fld-head"><label for="fDesc">description · optional</label><span class="ct" id="ctDesc"></span></div>
+            <textarea class="area" id="fDesc" name="description" maxlength="500" rows="3" placeholder="What is it?"></textarea>
           </div>
-          <div class="fld">
-            <div class="fld-head"><label for="fFee">fee</label><span id="bFee">up to 3%</span></div>
-            <div class="inp" id="iFee"><input id="fFee" name="fee" inputmode="decimal" spellcheck="false" maxlength="8" aria-describedby="mFee"><span class="unit">%</span><button type="button" class="st" data-f="fee" data-d="-1" aria-label="Lower fee">−</button><button type="button" class="st" data-f="fee" data-d="1" aria-label="Higher fee">+</button></div>
-            <p class="msg" id="mFee" aria-live="polite"></p>
-          </div>
-          <p class="fixed"><a id="simLink" href="/sim">Try these settings in the simulator</a>: play SOL and a made-up crowd, nothing sent.</p>
+          <details class="more" id="linksBox">
+            <summary>Links · optional</summary>
+            <div class="fld"><div class="fld-head"><label for="fWeb">website</label></div><div class="inp small" id="iWeb"><input id="fWeb" name="website" inputmode="url" spellcheck="false" autocapitalize="off" placeholder="example.com" aria-describedby="mWeb"></div><p class="msg" id="mWeb" aria-live="polite"></p></div>
+            <div class="fld"><div class="fld-head"><label for="fX">x</label></div><div class="inp small" id="iX"><input id="fX" name="twitter" spellcheck="false" autocapitalize="off" placeholder="@name" aria-describedby="mX"></div><p class="msg" id="mX" aria-live="polite"></p></div>
+            <div class="fld"><div class="fld-head"><label for="fTg">telegram</label></div><div class="inp small" id="iTg"><input id="fTg" name="telegram" spellcheck="false" autocapitalize="off" placeholder="@name" aria-describedby="mTg"></div><p class="msg" id="mTg" aria-live="polite"></p></div>
+          </details>
+          <p class="fixed">The name, the symbol and a fingerprint of the rest are sealed into the coin: <b>they never change after launch</b>, for us either. The rest is kept on IPFS and shown through this site.</p>
         </section>
 
-        <section class="blk" aria-labelledby="coin-h">
-          <p class="kick" id="coin-h">02 · the coin</p>
-          <div class="fld">
-            <div class="fld-head"><label for="fName">name</label><span class="ct" id="ctName">0 / 32 bytes</span></div>
-            <div class="inp title" id="iName"><input id="fName" name="name" spellcheck="false" placeholder="Name" aria-describedby="mName"></div>
-            <p class="msg" id="mName" aria-live="polite"></p>
-          </div>
-          <div class="fld">
-            <div class="fld-head"><label for="fSym">symbol</label><span class="ct" id="ctSym">0 / 10 bytes</span></div>
-            <div class="inp" id="iSym"><input id="fSym" name="symbol" spellcheck="false" autocapitalize="characters" placeholder="SYMBOL" aria-describedby="mSym"></div>
-            <p class="msg" id="mSym" aria-live="polite"></p>
-          </div>
-          <div class="fld">
-            <div class="fld-head"><label for="fUri">metadata link · optional</label><span class="ct" id="ctUri">0 / 200 bytes</span></div>
-            <div class="inp small" id="iUri"><input id="fUri" name="uri" type="url" inputmode="url" spellcheck="false" placeholder="https://…/coin.json" aria-describedby="mUri"></div>
-            <p class="msg" id="mUri" aria-live="polite"></p>
-          </div>
-          <p class="fixed">Name, symbol and link are written into the coin. <b>They never change after launch</b>, for us either.</p>
+        <section class="blk" aria-labelledby="set-h">
+          <p class="kick" id="set-h">02 · settings, kept for life</p>
+          <div class="fld-head fld"><span>market cap at open → at graduation</span><span>fee</span></div>
+          <div class="presets" id="presets" role="group" aria-label="Ready-made settings"></div>
+          <p class="rate" id="rate">In SOL until SOL’s price in dollars loads.</p>
+          <details class="more" id="own">
+            <summary>Set your own numbers</summary>
+            <div class="fld">
+              <div class="fld-head"><label for="fV">starting market cap<span class="vh" data-cur> in SOL</span></label><span id="bV">1 to 1,000 SOL</span></div>
+              <div class="inp" id="iV"><span class="cur" hidden>$</span><input id="fV" name="start" inputmode="decimal" spellcheck="false" maxlength="24" aria-describedby="mV rate"><span class="unit">SOL</span><button type="button" class="st" data-f="v" data-d="-1" aria-label="Lower starting market cap">−</button><button type="button" class="st" data-f="v" data-d="1" aria-label="Higher starting market cap">+</button></div>
+              <p class="msg" id="mV" aria-live="polite"></p>
+            </div>
+            <div class="fld">
+              <div class="fld-head"><label for="fM">graduation market cap<span class="vh" data-cur> in SOL</span></label><span id="bM">60 to 3,000 SOL</span></div>
+              <div class="inp" id="iM"><span class="cur" hidden>$</span><input id="fM" name="graduation" inputmode="decimal" spellcheck="false" maxlength="24" aria-describedby="mM rate"><span class="unit">SOL</span><button type="button" class="st" data-f="m" data-d="-1" aria-label="Lower graduation market cap">−</button><button type="button" class="st" data-f="m" data-d="1" aria-label="Higher graduation market cap">+</button></div>
+              <p class="msg" id="mM" aria-live="polite"></p>
+            </div>
+            <div class="fld">
+              <div class="fld-head"><label for="fFee">fee</label><span id="bFee">up to 3%</span></div>
+              <div class="inp" id="iFee"><input id="fFee" name="fee" inputmode="decimal" spellcheck="false" maxlength="8" aria-describedby="mFee"><span class="unit">%</span><button type="button" class="st" data-f="fee" data-d="-1" aria-label="Lower fee">−</button><button type="button" class="st" data-f="fee" data-d="1" aria-label="Higher fee">+</button></div>
+              <p class="msg" id="mFee" aria-live="polite"></p>
+            </div>
+            <p class="fixed"><a id="simLink" href="/sim">Try them in the simulator</a> with play SOL.</p>
+          </details>
         </section>
 
         <section class="blk" aria-labelledby="buy-h">
-          <div class="fld-head"><p class="kick" id="buy-h">03 · first buy · optional</p><span>in SOL, fee included</span></div>
+          <div class="fld-head"><p class="kick" id="buy-h">03 · first buy · optional</p><span>fee included</span></div>
           <div class="inp" id="iBuy"><label class="vh" for="fBuy">First buy, in SOL</label><input id="fBuy" name="first" inputmode="decimal" spellcheck="false" placeholder="0" aria-describedby="mBuy"><span class="unit">SOL</span></div>
           <p class="msg" id="mBuy" aria-live="polite"></p>
-          <div class="fld-head opens-h"><p id="open-h">opening batch · optional</p><span>before anyone can buy</span></div>
-          <div class="opens" id="opens" role="group" aria-labelledby="open-h">
-            <button type="button" data-open="0" aria-pressed="true"><i aria-hidden="true"></i>none</button>
-            <button type="button" data-open="120" aria-pressed="false"><i aria-hidden="true"></i>2 min</button>
-            <button type="button" data-open="300" aria-pressed="false"><i aria-hidden="true"></i>5 min</button>
-            <button type="button" data-open="600" aria-pressed="false"><i aria-hidden="true"></i>10 min</button>
-            <button type="button" data-open="900" aria-pressed="false"><i aria-hidden="true"></i>15 min</button>
-          </div>
-          <p class="msg" id="mOpen" aria-live="polite"></p>
+          <details class="more" id="batch">
+            <summary><span id="open-h">Opening batch · <b id="openNow">none</b></span></summary>
+            <div class="opens" id="opens" role="group" aria-labelledby="open-h">
+              <button type="button" data-open="0" aria-pressed="true"><i aria-hidden="true"></i>none</button>
+              <button type="button" data-open="120" aria-pressed="false"><i aria-hidden="true"></i>2 min</button>
+              <button type="button" data-open="300" aria-pressed="false"><i aria-hidden="true"></i>5 min</button>
+              <button type="button" data-open="600" aria-pressed="false"><i aria-hidden="true"></i>10 min</button>
+              <button type="button" data-open="900" aria-pressed="false"><i aria-hidden="true"></i>15 min</button>
+            </div>
+            <p class="msg" id="mOpen" aria-live="polite"></p>
+          </details>
         </section>
       </form>
 
-      <section class="blk" aria-labelledby="need-h">
-        <p class="kick" id="need-h">04 · SOL this launch takes</p>
+      <section class="blk" id="act" aria-labelledby="act-h">
+        <div class="row"><p class="kick" id="act-h">04 · launch on <span data-net="place">devnet</span></p><button class="q" type="button" data-wallet>Connect wallet</button></div>
+        <p class="wnote" data-wallet-note aria-live="polite"></p>
         <p class="need-n"><span id="needN">0.007</span><small id="needSmall">SOL, about</small></p>
         <p class="parts" id="needParts"></p>
-        <p class="wal" id="needWallet">Connect a wallet to see its balance.</p>
-      </section>
-
-      <section class="blk" id="act" aria-labelledby="act-h">
-        <div class="row"><p class="kick" id="act-h">05 · launch on <span data-net="place">devnet</span></p><button class="q" type="button" data-wallet>Connect wallet</button></div>
-        <p class="wnote" data-wallet-note aria-live="polite"></p>
+        <p class="wal" id="needWallet"></p>
         <p class="gate" id="gate">Reading who may launch from <span data-net="place">devnet</span>…</p>
-        <button type="button" class="hold" id="holdBtn" disabled><span id="holdLabel">Hold to launch</span><i id="holdFill" aria-hidden="true">Hold to launch</i></button>
+        <button type="button" class="hold-b" id="holdBtn" disabled><span id="holdLabel">Hold to launch</span><i aria-hidden="true"><b id="holdFill">Hold to launch</b></i></button>
         <button type="button" class="q" id="gateKey" hidden></button>
         <p class="status" id="status" aria-live="polite"></p>
       </section>
@@ -313,7 +327,6 @@ form > .blk:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
         <div class="keys"><a class="btn" id="doneOpen" href="/coins">Open its page <span aria-hidden="true">→</span></a><button type="button" class="q" id="again">Launch another</button></div>
       </section>
     </div>
-  </div>
   </div>
 
   <!-- ===== what every coin gets, with the settings chosen above ===== -->
@@ -345,7 +358,7 @@ var NOT_YET = !!(window.NET && !NET.ready);           // no program on this clus
 var NOT_YET_TEXT = 'Nox is not on ' + N.say('devnet', 'Solana mainnet') + ' yet';
 if (N.cluster === 'mainnet') { try { document.querySelector('meta[name=description]').content = 'Launch a coin on Nox: pick its settings, name it, one pool for life. Team-only for now' + (NOT_YET ? '; ' + NOT_YET_TEXT + '.' : ', on Solana.'); } catch (e) {} }
 try { $('.tick').setAttribute('aria-label', 'The latest launches on ' + N.place + ', newest first'); } catch (e) {}
-if (!window.BH) { fail('the black hole', 'missing'); return; }
+if (!window.BH || !window.HoldFill) { fail('the black hole', 'missing'); return; }
 
 var BH = window.BH, reduce = BH.reduced;             // reduced motion: the visitor's setting, or ?motion=reduce for a screenshot
 if (reduce) document.documentElement.classList.add('still');
@@ -383,19 +396,18 @@ function lamText(l) {
   return f ? w + '.' + f : w;
 }
 function numText(x) { return String(+Number(x).toFixed(9)); }   // a SOL amount for a field
-/* rent the launch leaves in the coin's accounts, measured on devnet 2026-10-22 by simulating
-   launches: mint, pool and vault with empty metadata, plus 5,080 lamports per metadata byte
-   (the rent per byte on devnet and mainnet, read again 2026-11-18: 650,240 for an empty account),
-   plus the creator's token account when there is a first buy. Network fee: one signature (the
-   coin's address is the program's, so only the creator signs), and a priority fee the chain
-   layer prices as it prepares the transaction, PRIORITY_MAX at most: counted in full until a
-   simulation says what it takes */
-var RENT_BASE = 6065640, RENT_BYTE = 5080, RENT_ATA = 1513840, NET_FEE = 5000;
+/* rent the launch leaves in the coin's accounts: 2,575 lamports a byte on devnet and mainnet (read 2026-12-28; an
+   empty account counts as 128 bytes). The base is the mint, pool and vault with empty metadata, 1,224 bytes in all,
+   and it gives to the lamport what the first mainnet launch took that day; then each metadata byte, and the creator's
+   token account when there is a first buy. Network fee: one signature (the coin's address is the program's, so only
+   the creator signs), and a priority fee the chain layer prices as it prepares the transaction, PRIORITY_MAX at most:
+   counted in full until a simulation says what it takes */
+var RENT_BYTE = 2575, RENT_BASE = 1224 * RENT_BYTE, RENT_ATA = (128 + 170) * RENT_BYTE, NET_FEE = 5000;
 var PRIORITY_MAX = window.Chain && Chain.PRIORITY ? Chain.PRIORITY.maxLamports : 100000;
 var RENT_SEAT = RENT_BYTE * (128 + 81);                // a seat in the opening batch: 81 bytes, back when it is claimed
 
 /* ================= the form's state ================= */
-var F = { name: '', symbol: '', uri: '', firstRaw: '', first: 0, firstOk: true, quote: null, opening: 0, seatRefund: false };   // opening: the batch's seconds, 0 for none; seatRefund: the creator's seat alone would buy nothing
+var F = { name: '', symbol: '', uri: '', meta: null, firstRaw: '', first: 0, firstOk: true, quote: null, opening: 0, seatRefund: false };   // opening: the batch's seconds, 0 for none; seatRefund: the creator's seat alone would buy nothing
 var CFG = { state: 'loading', cfg: null };      // loading | ok | error | none
 var WAL = { key: null, sol: null, check: false, reading: false };
 var busy = false, launched = null, pre = { seq: 0, text: '', ok: null };
@@ -635,7 +647,7 @@ var steppers = [].slice.call(document.querySelectorAll('.st'));
 steppers.forEach(function (b) {
   b.addEventListener('click', function () {
     var f = b.getAttribute('data-f'), x = stepOf(f, +b.getAttribute('data-d'));
-    if (x == null || launched) return;
+    if (x == null || shut()) return;
     (f === 'v' ? iV : f === 'm' ? iM : iFee).value = f !== 'fee' && UNIT === 'usd' ? usdField(BigInt(Math.round(x * 100))) : numText(x);
     if (f !== 'fee') ORIGIN = null;
     onInput();
@@ -647,12 +659,13 @@ function renderSettings() {
   setText('#bM', !vOk || typeof s.v !== 'bigint' ? MULT_LO + '× to ' + MULT_HI + '× the start'
     : usd ? fCents(s.vc * MULT_LO) + ' to ' + fCents(s.vc * MULT_HI) : lamText(s.v * MULT_LO) + ' to ' + lamText(s.v * MULT_HI) + ' SOL');
   setText('#bFee', CFG.cfg ? minFee() / 100 + '% to ' + MAXFEE / 100 + '%' : 'up to ' + MAXFEE / 100 + '%');
-  setMsg('#mV', ms.virtualSol || 'Sets the start: the price and market cap at open. In the pool it is the virtual SOL.', !!ms.virtualSol);
-  setMsg('#mM', ms.graduationMcap || (vOk ? MULT_LO + '× to ' + MULT_HI + '× the start. It sets the graduation line.' : 'Checked once the start is within its bounds.'), !!ms.graduationMcap);
+  setMsg('#mV', ms.virtualSol || '', !!ms.virtualSol);
+  setMsg('#mM', ms.graduationMcap || (vOk ? '' : 'Checked once the start is within its bounds.'), !!ms.graduationMcap);
   paintRate();
   setMsg('#mFee', ms.feeBps || (sp ? 'Of each trade, in SOL: <b>' + sp.creator + '%</b> of it to the creator, ' + sp.treasury + '% to the platform, ' + sp.pool + '% stays in the pool.' : CFG.state === 'loading' ? 'Of each trade, in SOL. The lowest fee and the split are read from ' + N.place + '…' : 'Of each trade, in SOL.'), !!ms.feeBps);
   $('#iV').classList.toggle('bad', !!ms.virtualSol); $('#iM').classList.toggle('bad', !!ms.graduationMcap); $('#iFee').classList.toggle('bad', !!ms.feeBps);
-  steppers.forEach(function (b) { b.disabled = !!launched || stepOf(b.getAttribute('data-f'), +b.getAttribute('data-d')) == null; });
+  if (!SET.ok) $('#own').open = true;                 // a number that does not pass is never folded away
+  steppers.forEach(function (b) { b.disabled = shut() || stepOf(b.getAttribute('data-f'), +b.getAttribute('data-d')) == null; });
 }
 // the line under the two market caps: the SOL they come to and the price that made it, or why they are in SOL
 function paintRate() {
@@ -680,26 +693,24 @@ function simHref() {
 }
 ['pointerdown', 'focus', 'click', 'mouseenter'].forEach(function (n) { $('#simLink').addEventListener(n, function () { try { this.href = simHref(); } catch (e) {} }); });
 
-/* ================= presets: the landing's four settings, each a still hole at its full disk ================= */
+/* ================= presets: the landing's four settings, one line each ================= */
 var tiles = [];
-PRESETS.forEach(function (su, i) {
-  var bt = document.createElement('button'), lk = BH.look(su);
+PRESETS.forEach(function (su) {
+  var bt = document.createElement('button');
   bt.type = 'button'; bt.className = 'preset'; bt.setAttribute('aria-pressed', 'false');
-  bt.innerHTML = '<div class="card"><canvas aria-hidden="true"></canvas><dl></dl></div>';
-  bt.addEventListener('click', function () { if (!launched) usePreset(su); });
+  bt.innerHTML = '<span></span><span></span>';
+  bt.addEventListener('click', function () { if (!shut()) usePreset(su); });
   $('#presets').appendChild(bt);
-  var x = { su: su, bt: bt, cv: bt.querySelector('canvas'), dl: bt.querySelector('dl') };
-  BH.still(x.cv, { look: lk, progress: 1, zoom: 1.08, theta: 1.36 + i * .045, t: 3 + i * 2.5 });   // as the landing draws them
-  tiles.push(x);
+  tiles.push({ su: su, bt: bt, caps: bt.firstChild, fee: bt.lastChild });
 });
-// each card's words, in the unit the fields are in
+// each one's words, in the unit the fields are in
 function paintPresets() {
   tiles.forEach(function (x) {
     var su = x.su, usd = UNIT === 'usd', fee = su.fee / 100 + '%';
     x.bt.setAttribute('aria-label', usd
       ? 'Use a ' + fCents(BigInt(su.usdV) * 100n) + ' starting market cap, graduating at ' + fCents(BigInt(su.usdM) * 100n) + ', ' + fee + ' fee'
       : 'Use a ' + su.V + ' SOL starting market cap, graduating at ' + fNum(su.M) + ' SOL, ' + fee + ' fee');
-    x.dl.innerHTML = '<div><dt>start</dt><dd>' + (usd ? fUsdK(su.usdV) : su.V + ' SOL') + ' cap</dd></div><div><dt>graduates</dt><dd>' + (usd ? fUsdK(su.usdM) : fNum(su.M) + ' SOL') + ' cap</dd></div><div><dt>fee</dt><dd>' + fee + '</dd></div>';
+    x.caps.textContent = usd ? fUsdK(su.usdV) + ' → ' + fUsdK(su.usdM) : su.V + ' → ' + fNum(su.M) + ' SOL'; x.fee.textContent = fee;
   });
 }
 paintPresets();
@@ -713,15 +724,14 @@ function markPresets() {
     var su = x.su, on = SET.ok && SET.fee === su.fee && (UNIT === 'usd'
       ? SET.good.vc === BigInt(su.usdV) * 100n && SET.good.mc === BigInt(su.usdM) * 100n
       : SET.v === BigInt(su.V) * LN && SET.m === BigInt(su.M) * LN);
-    x.bt.setAttribute('aria-pressed', on ? 'true' : 'false'); x.bt.disabled = !!launched;
+    x.bt.setAttribute('aria-pressed', on ? 'true' : 'false'); x.bt.disabled = shut();
   });
 }
 
 /* ================= the preview: one moving hole that follows the settings ================= */
 var cv = $('#cv'), stageEl = $('#stage'), pvName = $('#pvName'), pvSym = $('#pvSym');
-var HW = 168, HH = 100, PX = 3, PHONE = false;      // the hole's canvas, in its own pixels; PX: css px per pixel
-var SHORT = false;                                   // the line under the numbers in its short words: a phone, or a 2 px hole
-// a draft can be passed in the address: ?name=&symbol=&uri=&first=, and settings: ?setup=1..4, or ?v=&m=&fee= (SOL, SOL, %)
+var HW = 168, HH = 100, PX = 2;                      // the hole's canvas, in its own pixels; PX: css px per pixel
+// a draft can be passed in the address: ?name=&symbol=&first=, and settings: ?setup=1..4, or ?v=&m=&fee= (SOL, SOL, %)
 // (v and m in SOL, the simulator's own; once the price is in they are turned into dollars, as typed SOL is)
 var su0 = presetOf(params.get('setup'));
 if (su0) { iV.value = su0.V; iM.value = su0.M; iFee.value = su0.fee / 100; }
@@ -744,7 +754,7 @@ function previewState() {
 }
 function afterHole() { renderLegend(); describe(); }
 var hole = BH.live(cv, {
-  look: lookOf(SET.good), state: previewState(), w: HW, h: HH,
+  look: lookOf(SET.good), state: previewState(), w: HW, h: HH, stars: false, clear: true,
   onLand: function () { setTimeout(afterHole, 0); },  // .busy is brought up to date just after onLand returns
   onGraduate: afterHole                               // the jets light once the first buy has landed
 });
@@ -777,31 +787,17 @@ function renderPreview(now) {
   // out of bounds: the numbers stay at the last settings within the bounds, dimmed, as the picture does
   var off = !SET.ok && !launched;
   $('#nums').classList.toggle('off', off);
-  setText('#nPx', fPx(solNum(g.v) / SUPPLY_TOK));
-  setText('#nG', fBig(solNum(gradSol(g))));
+  setText('#nV', UNIT === 'usd' ? fUsdK(Number(capCents(g, 'v')) / 100) : fBig(solNum(g.v)));
   setText('#nM', UNIT === 'usd' ? fUsdK(Number(capCents(g, 'm')) / 100) : fBig(solNum(g.m)));
-  setText('#nMl', UNIT === 'usd' ? 'market cap' : 'SOL market cap');
-  setText('#nMx', 'graduates, ' + numText(Math.round(Number(g.m) / Number(g.v) * 10) / 10) + '×');
-  setText('#nP', poolShare() / 100 + '%');
+  setText('#nVl', UNIT === 'usd' ? 'market cap' : 'SOL market cap'); setText('#nMl', UNIT === 'usd' ? 'market cap' : 'SOL market cap');
+  setText('#nMx', 'graduates, ' + fBig(solNum(gradSol(g))) + ' SOL in');
   renderLegend();
   describe();
 }
-// the line under the numbers says what the picture shows
+// the line under the numbers: only when the picture is not what the fields say
 function renderLegend() {
-  var st = previewState(), el = $('#legend'), off = !SET.ok && !launched, t;
-  if (off) t = 'out of bounds: showing the last valid settings';
-  else if (pool) t = pool.graduated ? 'jets: graduated · disk: its real SOL on ' + N.place : 'disk: its real SOL, read back from ' + N.place;
-  else if (F.opening) {
-    // the batch's pool at launch: empty, whatever the seat holds
-    if (!(F.first > 0)) t = SHORT ? 'disk: empty until the settle' : 'disk: empty until the opening batch settles, full at graduation';
-    else if (F.seatRefund) t = SHORT ? 'disk: empty; under 0.01 SOL nothing buys' : 'disk: empty; under 0.01 SOL in all, the batch buys nothing';
-    else t = SHORT ? 'disk: empty until the settle' : 'disk: empty at launch; your seat buys at the settle, if the batch stays as it is';
-  }
-  else if (hole.busy) t = 'the first buy is falling in…';
-  else if (hole.graduated) t = SHORT ? 'jets lit: the first buy graduates it' : 'jets lit: the first buy graduates it inside the launch';
-  else if (st.realSol > 0) t = 'disk: first buy, ' + fSol(st.realSol) + ' of ' + fBig(st.graduationSol) + ' SOL to graduate';
-  else t = SHORT ? 'disk: empty now, full at graduation' : 'disk: empty until the first buy, full at graduation';
-  setText('#legend', t); el.classList.toggle('bad', off);
+  var off = !SET.ok && !launched;
+  setText('#legend', off ? 'out of bounds: showing the last valid settings' : ''); $('#legend').classList.toggle('bad', off);
 }
 function describe() {
   // what the preview shows, in words: the canvas is hidden from screen readers
@@ -861,7 +857,7 @@ function fmtUnits(u) {
 }
 
 /* ================= validation as you type ================= */
-var iName = $('#fName'), iSym = $('#fSym'), iUri = $('#fUri'), iBuy = $('#fBuy');
+var iName = $('#fName'), iSym = $('#fSym'), iBuy = $('#fBuy'), iDesc = $('#fDesc'), iWeb = $('#fWeb'), iX = $('#fX'), iTg = $('#fTg');
 // every message is a live region: it is written only when its words or its state change, so typing in one field
 // does not read out the others again
 function setMsg(id, html, bad) {
@@ -869,14 +865,15 @@ function setMsg(id, html, bad) {
   if (el._key === key) return;
   el._key = key; el.innerHTML = html; el.classList.toggle('bad', !!bad);
 }
-function counter(id, n, max) { var el = $(id); el.textContent = n + ' / ' + max + ' bytes'; el.classList.toggle('over', n > max); }
+// what is left of a field's room, once it is getting short
+function counter(id, n, max, what) { var el = $(id); el.textContent = n > max * .7 ? n + ' / ' + max + (what || ' bytes') : ''; el.classList.toggle('over', n > max); }
 function v() {
   var r = { ok: true, reasons: [] };
   readSettings(); renderSettings();
   if (!SET.ok) { r.ok = false; r.reasons.push('settings within the bounds'); }
-  var nm = F.name.trim(), sy = F.symbol.trim(), u = F.uri.trim();
-  var nb = bytes(nm), sb = bytes(sy), ub = bytes(u);
-  counter('#ctName', nb, 32); counter('#ctSym', sb, 10); counter('#ctUri', ub, 200);
+  var nm = F.name.trim(), sy = F.symbol.trim();
+  var nb = bytes(nm), sb = bytes(sy);
+  counter('#ctName', nb, 32); counter('#ctSym', sb, 10); counter('#ctDesc', iDesc.value.length, 500, '');
   // name
   var multi = function (s) { return bytes(s) > s.length ? ' Accents and emoji take two to four bytes each.' : ''; };
   if (!nm) { setMsg('#mName', F.name ? 'Spaces alone are not a name.' : '', !!F.name); r.ok = false; r.reasons.push('a name'); }
@@ -888,17 +885,16 @@ function v() {
   else if (sy.charAt(0) === '$') setMsg('#mSym', 'It is stored with the $. Wallets usually add their own.');
   else if (/\s/.test(sy)) setMsg('#mSym', 'Symbols usually have no spaces. It is stored as typed.');
   else setMsg('#mSym', '');
-  // link
-  var uriBad = false;
-  if (!u) { if (!metaBusy) setMsg('#mUri', 'An https link to a JSON file with an <b>image</b> and a <b>description</b>. Left empty, the coin has no image, for good.'); }
-  else {
-    var parsed = null; try { parsed = new URL(u); } catch (e) {}
-    if (!parsed || !/^https?:$/.test(parsed.protocol)) { uriBad = true; setMsg('#mUri', 'Not a link yet. It should start with https://', true); }
-    else if (parsed.protocol !== 'https:') { uriBad = true; setMsg('#mUri', 'Use https, so every wallet can open it.', true); }
-    else if (ub > 200) { uriBad = true; setMsg('#mUri', ub + ' bytes; the limit is 200.', true); }
-    else if (u !== metaFor) setMsg('#mUri', 'Reading the link…');
-  }
-  if (uriBad) { r.ok = false; r.reasons.push('a working link (or none)'); }
+  // the links, and an image still being made ready. Nothing launches until the site's server has said whether it can
+  // store them: a coin sent before that would be without them for good
+  if (FILES.ready === null) { r.ok = false; r.reasons.push('the site’s server, asked if it can store images'); }
+  if (FILES.ready) LINKS.forEach(function (l) {
+    var t = l.el.value.trim(), x = l.read(t), why = /^http:\/\//i.test(t) ? 'Use https://, so every wallet can open it' : t.length > 200 ? 'Too long: 200 characters at most' : l.bad;
+    setMsg(l.msg, x === false ? why : '', x === false); $(l.box).classList.toggle('bad', x === false);
+    if (x === false) { $('#linksBox').open = true; r.ok = false; r.reasons.push('a working ' + l.what + ' link (or none)'); }
+  });
+  if (IMG.busy) { r.ok = false; r.reasons.push('the image, being made ready'); }
+  else if (IMG.failed) { r.ok = false; r.reasons.push('an image that opens (or none: press remove)'); }
   // first buy, quoted on the settings
   var raw = F.firstRaw.trim().replace(',', '.'), sol = raw === '' ? 0 : Number(raw), g = SET.good, sp = split();
   F.first = 0; F.quote = null; F.firstOk = true; F.seatRefund = false;
@@ -923,45 +919,159 @@ function v() {
     }
     setMsg('#mBuy', html);
   } else setMsg('#mBuy', F.opening
-    ? 'With an opening batch this is your seat in it, taken in the launch transaction. Leave it empty to take none.'
-    : 'Bought in the same transaction, before anyone else can. Leave it empty to launch with no buy.');
+    ? 'With an opening batch this is your seat in it, taken in the launch transaction.'
+    : 'Bought in the launch itself, before anyone else can.');
   if (!F.firstOk) { r.ok = false; r.reasons.push('a first buy that works'); }
   ['#iName', '#iSym'].forEach(function (s, i) { $(s).classList.toggle('bad', (i ? sb > 10 : nb > 32)); });
-  $('#iUri').classList.toggle('bad', uriBad); $('#iBuy').classList.toggle('bad', !F.firstOk);
+  $('#iBuy').classList.toggle('bad', !F.firstOk);
   return r;
 }
 
-/* the metadata link: try to read it, so the visitor sees what wallets will see */
-var metaSeq = 0, metaTimer = 0, metaBusy = false, metaFor = '';
-function checkMeta() {
-  var u = F.uri.trim(), parsed = null;
-  try { parsed = new URL(u); } catch (e) {}
-  if (!u || !parsed || parsed.protocol !== 'https:' || bytes(u) > 200) return;
-  if (u === metaFor) return;
-  metaFor = u;
-  var seq = ++metaSeq, ctl = window.AbortController ? new AbortController() : null;
-  metaBusy = true; setMsg('#mUri', 'Reading the link…');
-  var t = setTimeout(function () { if (ctl) ctl.abort(); }, 7000);
-  fetch(u, { signal: ctl ? ctl.signal : undefined, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' })
-    .then(function (r) { if (!r.ok) throw new Error('status ' + r.status); return r.json(); })
-    .then(function (j) {
-      if (seq !== metaSeq) return;
-      var img = j && typeof j.image === 'string' ? j.image : '', desc = j && typeof j.description === 'string' ? j.description.trim() : '';
-      var html = '';
-      if (img && /^https:\/\//.test(img)) html += '<img src="' + esc(img) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">';
-      if (img && desc) html += 'It reads: an <b>image</b> and a <b>description</b>.';
-      else if (img) html += 'It reads: an <b>image</b>, but no description.';
-      else if (desc) html += 'It reads: a <b>description</b>, but no image. Wallets will show none.';
-      else html += 'It opened, but has no image or description in it.';
-      if (desc) html += '<small>“' + esc(desc.length > 110 ? desc.slice(0, 107) + '…' : desc) + '”</small>';
-      setMsg('#mUri', html, !img && !desc);
-    })
-    .catch(function (e) {
-      if (seq !== metaSeq) return;
-      var why = e && e.name === 'AbortError' ? 'it did not answer in 7 seconds' : (e && /status/.test(e.message) ? 'it answered ' + esc(e.message) : 'its server may not let other sites read it, or it is not JSON');
-      setMsg('#mUri', 'This page could not read it: ' + why + '. It is stored exactly as typed, so check that it opens.');
-    })
-    .then(function () { clearTimeout(t); if (seq === metaSeq) metaBusy = false; });
+/* ================= the coin's image, words and links: the page writes the metadata itself ================= */
+// Wallets and explorers read a coin's image and words from a small JSON file whose address is sealed in the coin. This
+// page makes both files, works out their IPFS addresses (a raw block's cid is the sha-256 of its bytes), and puts the
+// JSON's address in the launch. Once the wallet has signed, and before anything is sent, the site's server stores both
+// (server/files.mjs): a launch that was not signed stores nothing, and one that could not be stored is not sent
+var FILES = { ready: null, base: '', max: 262144 };  // ready: null while asking, false when this site has no storage set up
+var IMG = { busy: false, failed: false, bytes: null, url: '', cid: '', n: 0 };   // failed: the last one picked could not be used
+// what a person types, as the https link it means; '' for nothing, false for no link
+function webLink(s) {
+  s = String(s).trim(); if (!s) return '';
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s;
+  var x; try { x = new URL(s); } catch (e) { return false; }
+  return x.protocol === 'https:' && !x.username && !x.password && /^[a-z0-9.-]+\.[a-z0-9-]{2,}$/i.test(x.hostname) && x.href.length <= 200 ? x.href : false;
+}
+function handleLink(hosts, home, name) {
+  return function (s) {
+    s = String(s).trim(); if (!s) return '';
+    if (name.test(s.replace(/^@/, ''))) return home + s.replace(/^@/, '');
+    var u = webLink(s); if (!u) return false;
+    return hosts.indexOf(new URL(u).hostname.replace(/^www\./, '')) >= 0 && new URL(u).pathname.length > 1 ? u : false;
+  };
+}
+var LINKS = [
+  { key: 'website', what: 'website', el: iWeb, box: '#iWeb', msg: '#mWeb', read: webLink, bad: 'Not a link yet, like example.com' },
+  { key: 'twitter', what: 'x', el: iX, box: '#iX', msg: '#mX', read: handleLink(['x.com', 'twitter.com'], 'https://x.com/', /^[A-Za-z0-9_]{1,15}$/), bad: 'A name like @noxdexfun, or its x.com link' },
+  { key: 'telegram', what: 'telegram', el: iTg, box: '#iTg', msg: '#mTg', read: handleLink(['t.me', 'telegram.me'], 'https://t.me/', /^[A-Za-z][A-Za-z0-9_]{3,31}$/), bad: 'A name like @mygroup, or its t.me link' }
+];
+async function rawCid(b) {
+  var d = new Uint8Array(await crypto.subtle.digest('SHA-256', b)), all = new Uint8Array(4 + d.length);
+  all.set([1, 0x55, 0x12, 0x20]); all.set(d, 4);
+  var abc = 'abcdefghijklmnopqrstuvwxyz234567', out = 'b', bits = 0, v = 0;
+  for (var i = 0; i < all.length; i++) { v = (v << 8) | all[i]; bits += 8; while (bits >= 5) { bits -= 5; out += abc[(v >> bits) & 31]; } v &= (1 << bits) - 1; }
+  return bits ? out + abc[(v << (5 - bits)) & 31] : out;
+}
+// the metadata's text and its address, from the fields as they stand; none when there is nothing to say past the name
+var metaSeq = 0;
+function unsplit(s) { return s.replace(/[\uD800-\uDBFF]$/, ''); }   // a text cut at a length: no half emoji at its end
+async function makeFiles() {
+  var seq = ++metaSeq, meta = null, uri = '', j = { name: F.name.trim(), symbol: F.symbol.trim() }, more = false;
+  if (FILES.ready) {
+    var d = unsplit(iDesc.value.replace(/\r\n/g, '\n')).trim();
+    if (d) { j.description = d; more = true; }
+    if (IMG.bytes) { j.image = FILES.base + IMG.cid; more = true; }
+    LINKS.forEach(function (l) { var u = l.read(l.el.value); if (u) { j[l.key] = u; more = true; } });
+    if (more) { j.createdOn = 'https://www.noxdex.fun'; meta = JSON.stringify(j); uri = FILES.base + await rawCid(enc.encode(meta)); }
+  }
+  if (seq !== metaSeq) return;                        // typed on since: a later call has it
+  F.meta = meta;
+  if (F.uri !== uri) { F.uri = uri; renderNeed(); }
+}
+function syncFiles() { makeFiles().catch(function (e) { fail('the coin’s files', e); }); }
+
+/* the image: any picture the browser opens, made at most 512 px a side and light enough to store. Drawn again, it also
+   loses whatever else the file carried (where a photo was taken, say). A GIF small enough is kept as it is, moving */
+var picBtn = $('#pic'), picFile = $('#fPic');
+function toBlob(c, type, q) { return new Promise(function (ok) { c.toBlob(ok, type, q); }); }
+async function readyImage(file) {
+  var head = new Uint8Array(await file.slice(0, 6).arrayBuffer()), gif = String.fromCharCode.apply(null, head).indexOf('GIF8') === 0;
+  var url = URL.createObjectURL(file), im = new Image();
+  try {
+    im.src = url;
+    try { await im.decode(); } catch (e) { throw new Error('This browser could not open it as an image.'); }
+    var w = im.naturalWidth, h = im.naturalHeight;
+    if (!w || !h) throw new Error('This browser could not open it as an image.');
+    if (gif && file.size <= FILES.max && w <= 4096 && h <= 4096) return { blob: file, said: '' };
+    for (var side = 512; side >= 128; side = side / 2) {
+      var k = Math.min(1, side / Math.max(w, h)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+      var tries = [['image/png'], ['image/webp', .92], ['image/webp', .8]];
+      for (var i = 0; i < tries.length; i++) {
+        var b = await toBlob(c, tries[i][0], tries[i][1]);
+        if (b && b.type === tries[i][0] && b.size <= FILES.max) return { blob: b, said: gif ? 'That GIF is over ' + Math.round(FILES.max / 1024) + ' KB, so its first frame is used, still.' : '' };
+      }
+      // a browser with no WebP: JPEG, on the page's dark ground where the image is clear
+      g.globalCompositeOperation = 'destination-over'; g.fillStyle = BH.HEX[1]; g.fillRect(0, 0, c.width, c.height);
+      var jp = await toBlob(c, 'image/jpeg', .88);
+      if (jp && jp.size <= FILES.max) return { blob: jp, said: '' };
+    }
+    throw new Error('This image could not be made small enough to store.');
+  } finally { URL.revokeObjectURL(url); }
+}
+function paintImage() {
+  var on = !!IMG.url;
+  [$('#picImg'), $('#pvImg')].forEach(function (el) { el.hidden = !on; if (on) { if (el.src !== IMG.url) el.src = IMG.url; } else el.removeAttribute('src'); });
+  $('#picX').hidden = !(on || IMG.failed) || shut();
+  picBtn.disabled = !FILES.ready || shut();
+  picBtn.setAttribute('aria-label', on ? 'Change the coin’s image' : 'Choose the coin’s image');
+}
+function dropImage() {
+  IMG.n++; if (IMG.url) URL.revokeObjectURL(IMG.url);
+  IMG.busy = IMG.failed = false; IMG.bytes = null; IMG.url = IMG.cid = ''; picFile.value = '';
+  paintImage();
+}
+async function takeImage(file) {
+  if (!file || shut()) return;
+  if (FILES.ready === null) setMsg('#mPic', 'Not ready for an image yet: try again in a moment.');
+  if (!FILES.ready) return;
+  var n = ++IMG.n;
+  IMG.busy = true; IMG.failed = false; setMsg('#mPic', 'Making it ready…'); onInput();
+  try {
+    if (file.size > 40e6) throw new Error('That file is over 40 MB.');
+    var r = await readyImage(file), b = new Uint8Array(await r.blob.arrayBuffer()), cid = await rawCid(b);
+    if (n !== IMG.n) return;
+    if (IMG.url) URL.revokeObjectURL(IMG.url);
+    IMG.bytes = b; IMG.cid = cid; IMG.url = URL.createObjectURL(r.blob);
+    setMsg('#mPic', r.said);
+  } catch (e) { if (n === IMG.n) { IMG.failed = true; setMsg('#mPic', esc(e && e.message || 'It could not be read.'), true); } }
+  if (n !== IMG.n) return;
+  IMG.busy = false; picFile.value = ''; paintImage(); onInput();
+}
+picBtn.addEventListener('click', function () { picFile.click(); });
+picFile.addEventListener('change', function () { takeImage(picFile.files && picFile.files[0]); });
+$('#picX').addEventListener('click', function () { if (shut()) return; dropImage(); setMsg('#mPic', ''); onInput(); picBtn.focus(); });
+['dragenter', 'dragover'].forEach(function (n) { picBtn.addEventListener(n, function (e) { e.preventDefault(); if (FILES.ready) picBtn.classList.add('over'); }); });
+['dragleave', 'drop'].forEach(function (n) { picBtn.addEventListener(n, function (e) { e.preventDefault(); picBtn.classList.remove('over'); }); });
+picBtn.addEventListener('drop', function (e) { takeImage(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); });
+document.addEventListener('paste', function (e) {     // an image copied from anywhere, unless it is text for a field
+  var f = e.clipboardData && e.clipboardData.files && e.clipboardData.files[0];
+  if (f && /^image\//.test(f.type)) { e.preventDefault(); takeImage(f); }
+});
+// can this site store files? Without it a coin launches with its name and symbol alone, and the page says so. No answer
+// is not a no: it is asked again until there is one
+async function askFiles() {
+  var j = null, url = window.NET && NET.filesUrl;
+  if (url && window.crypto && crypto.subtle) for (var i = 1; !j; i++) {
+    try { var res = await withTimeout(fetch(url), 10000); j = res.ok ? await withTimeout(res.json(), 10000) : null; } catch (e) {}
+    if (!j) { setMsg('#mPic', 'The site’s server has not said yet if it can store images. Asking again…'); await sleep(Math.min(i, 5) * 2000); }
+  }
+  FILES.ready = !!(j && j.ready && /^https:\/\//.test(j.base));
+  setMsg('#mPic', '');
+  if (FILES.ready) { FILES.base = j.base; if (j.maxImage > 0) FILES.max = j.maxImage; }
+  else setMsg('#mPic', 'This site cannot store images yet: the coin would launch with its name and symbol alone.');
+  $('#words').hidden = $('#linksBox').hidden = !FILES.ready;
+  paintImage(); onInput();
+}
+function toB64(b) { var s = ''; for (var i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); }
+// the two files to the server, with the signed launch they belong to. It throws, and then nothing is sent
+async function storeFiles(raw, files) {
+  var res = null, j = null;
+  try {
+    res = await withTimeout(fetch(NET.filesUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tx: toB64(raw), image: files.image ? toB64(files.image) : null, meta: files.meta }) }), 40000);
+    j = await withTimeout(res.json(), 10000);
+  } catch (e) { /* no answer, or not one this page knows */ }
+  if (!res || !res.ok || !j || j.uri !== files.uri) throw Object.assign(new Error(j && j.error || 'The site’s server did not answer'), { files: true });
 }
 
 // the person changed something: everything is drawn again, and a new dry run replaces whatever the status said
@@ -973,41 +1083,34 @@ function onInput(now) {
 }
 // the form and the preview drawn again from the fields, with no new dry run (a new price of SOL comes here)
 function redraw(now) {
-  F.name = iName.value; F.symbol = iSym.value; F.uri = iUri.value; F.firstRaw = iBuy.value;
-  var uriChanged = F.uri.trim() !== metaFor;
-  if (uriChanged) { metaSeq++; metaBusy = false; if (!F.uri.trim()) metaFor = ''; }
+  F.name = iName.value; F.symbol = iSym.value; F.firstRaw = iBuy.value;
+  syncFiles();                                        // the name and the symbol are in the metadata too
   var res = v();
   renderPreview(now === true); markPresets(); renderGets(); renderNeed(); renderGate(res);
-  if (uriChanged) { clearTimeout(metaTimer); metaTimer = setTimeout(checkMeta, 650); }
   return res;
 }
 [iV, iM].forEach(function (el) { el.addEventListener('input', function () { ORIGIN = null; }); });   // typed over: no ready-made setting now
-[iName, iSym, iUri, iBuy, iV, iM, iFee].forEach(function (el) { el.addEventListener('input', onInput); });
+[iName, iSym, iDesc, iWeb, iX, iTg, iBuy, iV, iM, iFee].forEach(function (el) { el.addEventListener('input', onInput); });
 $('#form').addEventListener('submit', function (e) { e.preventDefault(); });
 
 /* ================= what every coin gets, with these settings ================= */
 function renderGets() {
   var g = SET.good, sp = split(), off = !SET.ok && !launched, OUT = 'the settings above are out of bounds';
-  var solNow = UNIT === 'usd' ? function (l) { return fBig(solNum(l)) + ' SOL at SOL’s price now'; } : null;
   var rows = [
     ['supply', '1,000,000,000 tokens'],
     ['mint and freeze', 'none: nobody can mint more or freeze a wallet'],
-    ['name, symbol, link', 'written into the coin, fixed'],
-    off ? ['fee', '—', OUT] : ['fee', g.fee / 100 + '% of each trade, in SOL', sp ? sp.creator + '% of it to the creator, ' + sp.treasury + '% to the platform, ' + sp.pool + '% stays in the pool; the platform\'s share read from ' + N.place : CFG.state === 'loading' ? 'its split is being read from ' + N.place : NOT_YET ? NOT_YET_TEXT : CFG.state === 'none' ? 'its split comes from the launch config, which is not on ' + N.place + ' yet' :'its split could not be read from ' + N.place],
-    ['pool', 'one curve, for life', 'no migration, no step down in depth, no LP to pull; ' + poolShare() / 100 + '% of every fee stays in the pool'],
-    off ? ['opens at', '—', OUT] : ['opens at', 'a ' + capWords(g, 'v') + ' market cap', (solNow ? solNow(g.v) + ' · ' : '') + fPx(solNum(g.v) / SUPPLY_TOK) + ' SOL per 1M tokens'],
-    off ? ['graduates at', '—', OUT] : ['graduates at', 'a ' + capWords(g, 'm') + ' market cap', (solNow ? solNow(g.m) + '. ' : '') + 'On the whole supply, whatever the coin has traded before: it is graduated while its market cap stays at that line or over it. From launch, ' + fBig(solNum(gradSol(g))) + ' real SOL takes it there; the pool\'s part of each fee stays in the pool, so the more the coin trades, the more real SOL it takes to get there. Nothing changes at the line: the same curve before and after'],
-    ['hooks', 'not in this version', null, 'Settings now. Hooks next.']
+    off ? ['fee', '—', OUT] : ['fee', g.fee / 100 + '% of each trade, in SOL', sp ? sp.creator + '% of it to the creator, ' + sp.treasury + '% to the platform, ' + sp.pool + '% stays in the pool' : ''],
+    ['pool', 'one curve, for life', 'no migration and no LP to pull; graduation changes nothing in the curve']
   ];
   $('#facts').innerHTML = rows.map(function (r) {
-    return '<div class="f"><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + (r[2] ? '<span class="mute">' + esc(r[2]) + '</span>' : '') + (r[3] ? '<span class="y">' + esc(r[3]) + '</span>' : '') + '</dd></div>';
+    return '<div class="f"><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + (r[2] ? '<span class="mute">' + esc(r[2]) + '</span>' : '') + '</dd></div>';
   }).join('');
 }
 
 /* ================= what it takes ================= */
 function launchFee() { return CFG.cfg ? Number(CFG.cfg.launchFee) : 0; }
 function needLamports() {
-  var meta = bytes(F.name.trim()) + bytes(F.symbol.trim()) + bytes(F.uri.trim());
+  var meta = bytes(F.name.trim()) + bytes(F.symbol.trim()) + bytes(F.uri);
   var rent = RENT_BASE + RENT_BYTE * meta + (F.first > 0 ? (F.opening ? RENT_SEAT : RENT_ATA) : 0);
   var first = F.first > 0 ? Math.round(F.first * LAMP) : 0;
   return { rent: rent, first: first, fee: launchFee(), net: NET_FEE + PRIORITY_MAX, total: rent + first + launchFee() + NET_FEE + PRIORITY_MAX };
@@ -1016,10 +1119,10 @@ function renderNeed() {
   var n = needLamports(), simmed = pre.ok && pre.spent != null;
   $('#needN').textContent = simmed ? (pre.spent / LAMP).toFixed(4) : fSol(n.total / LAMP);
   $('#needSmall').textContent = simmed ? 'SOL, simulated for this wallet' : 'SOL, about';
-  var feeTxt = CFG.state === 'ok' ? (n.fee ? '<b>' + fSol(n.fee / LAMP) + '</b> launch fee' : 'no launch fee (<b>0</b>, read from the program)') : CFG.state === 'loading' ? 'launch fee: reading…' : 'launch fee: unknown';
-  $('#needParts').innerHTML = (n.first ? '<b>' + fSol(n.first / LAMP) + '</b> ' + (F.opening ? 'into your seat' : 'first buy') + ' · ' : '') + 'about <b>' + (n.rent / LAMP).toFixed(4) + '</b> rent, kept by the coin’s accounts · ' + feeTxt + ' · <b>' + numText(NET_FEE / LAMP) + '</b> network fee and up to <b>' + numText(PRIORITY_MAX / LAMP) + '</b> priority fee';
+  var feeTxt = CFG.state === 'ok' ? (n.fee ? '<b>' + fSol(n.fee / LAMP) + '</b> launch fee' : 'no launch fee') : CFG.state === 'loading' ? 'launch fee: reading…' : 'launch fee: unknown';
+  $('#needParts').innerHTML = (n.first ? '<b>' + fSol(n.first / LAMP) + '</b> ' + (F.opening ? 'into your seat' : 'first buy') + ' · ' : '') + 'about <b>' + (n.rent / LAMP).toFixed(4) + '</b> kept by the coin’s accounts · ' + feeTxt + ' · network fee up to <b>' + numText((NET_FEE + PRIORITY_MAX) / LAMP) + '</b>';
   var el = $('#needWallet');
-  if (!WAL.key) { el.textContent = 'Connect a wallet to see its balance.'; return; }
+  if (!WAL.key) { el.textContent = ''; return; }
   if (WAL.sol == null) { el.textContent = WAL.reading ? 'Reading the wallet’s balance…' : NOT_YET ? NOT_YET_TEXT + '.' : 'Could not read the wallet’s balance.'; return; }
   var has = Number(WAL.sol), need = simmed ? pre.spent : n.total;
   var who = WAL.check ? 'The checked address' : 'Your wallet', sol = N.say(' SOL on devnet', ' SOL');
@@ -1036,9 +1139,9 @@ function allowed() {
 }
 var hold = $('#holdBtn'), holdLabel = $('#holdLabel'), holdFill = $('#holdFill'), gateKey = $('#gateKey');
 var holdText = 'Hold to launch';
-function holdWords(t) { holdLabel.textContent = t; holdFill.textContent = t; }   // the yellow fill carries the same words, dark
+function holdWords(t) { if (holdLabel.textContent !== t) holdLabel.textContent = holdFill.textContent = t; }   // the yellow fill carries the same words, dark
 function setHold(text, enabled, team) {
-  holdText = text; if (!hold.classList.contains('holding')) holdWords(text);
+  holdText = text; holdWords(text);
   hold.disabled = !enabled; hold.classList.toggle('team', !!team); hold.classList.toggle('ready', !!enabled); hold.classList.toggle('busy', busy);
 }
 function renderGate(res) {
@@ -1140,27 +1243,27 @@ async function runPre(seq) {
   renderNeed(); renderGate();
 }
 function args(creator) {
-  return { creator: creator, name: F.name.trim(), symbol: F.symbol.trim(), uri: F.uri.trim(), firstBuySol: F.first > 0 ? F.first : 0, openingSecs: F.opening, virtualSol: SET.v, graduationMcap: SET.m, feeBps: SET.fee };
+  return { creator: creator, name: F.name.trim(), symbol: F.symbol.trim(), uri: F.uri, firstBuySol: F.first > 0 ? F.first : 0, openingSecs: F.opening, virtualSol: SET.v, graduationMcap: SET.m, feeBps: SET.fee };
 }
 function settingsOut(s) { return { virtualSol: lamText(s.v), graduationMcap: lamText(s.m), feeBps: s.fee }; }
 function status(html) { $('#status').innerHTML = html; }
 
 /* ================= hold to launch ================= */
 (function wireHold() {
-  var t = 0;
+  var t = 0, fx = HoldFill(holdFill.parentNode);        // the picture of it is assets/hold.js's
   function start(e) {
     if (hold.disabled || busy) return;
     if (e.type === 'keydown') { if (e.key !== ' ' && e.key !== 'Enter') return; if (e.repeat) { e.preventDefault(); return; } }
     if (e.type === 'pointerdown' && e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     if (hold.classList.contains('holding')) return;
-    hold.classList.add('holding'); holdWords('Keep holding…');
-    t = setTimeout(function () { hold.classList.remove('holding'); holdWords(holdText); go(); }, 900);
+    hold.classList.add('holding'); fx.start(900);
+    t = setTimeout(function () { hold.classList.remove('holding'); fx.done(); go(); }, 900);
   }
   function stop(e) {
     if (e && e.type === 'keyup' && e.key !== ' ' && e.key !== 'Enter') return;
     if (!hold.classList.contains('holding')) return;
-    clearTimeout(t); hold.classList.remove('holding'); holdWords(holdText);
+    clearTimeout(t); hold.classList.remove('holding'); fx.back();
     status('Hold it down for a moment: launching cannot be undone.');
   }
   hold.addEventListener('pointerdown', start); hold.addEventListener('pointerup', stop); hold.addEventListener('pointerleave', stop); hold.addEventListener('pointercancel', stop);
@@ -1178,10 +1281,12 @@ async function go() {
     if (WAL.check) window.__lastCheck = { ok: false, stopped: 'page', reasons: res.reasons, settings: SET.msgs };
     return;
   }
-  busy = true; clearTimeout(preTimer); pre.seq++; renderGate();
+  busy = true; clearTimeout(preTimer); pre.seq++; lock(); renderGate();
   var key = WAL.key, check = WAL.check, built = null;
   try {
     status('Building the transaction…');
+    await makeFiles();
+    var files = F.meta ? { meta: F.meta, uri: F.uri, image: IMG.bytes } : null;   // as they are now, whatever is typed on the way
     built = await withTimeout(Chain.buildLaunch(args(key)), 15000);
     if (!built.canLaunch) { status('<b>Launches are team-only for now</b>, and this wallet is not on the team.'); return; }
     status('Simulating it on ' + N.place + '…');
@@ -1196,14 +1301,15 @@ async function go() {
     var w = window.Wallet && Wallet.current;
     if (!w || !w.publicKey.equals(key)) { status('The wallet changed. Nothing was sent.'); return; }
     status('Simulated: it would land. Approve it in ' + esc(w.label || w.name) + '…');
-    var sig = await Chain.send(built, w);
+    var sig = await Chain.send(built, w, files ? { before: async function (raw) { status('Signed. Storing the image and the words…'); await storeFiles(raw, files); status('Stored. Sending the launch…'); } } : {});
     success(built, sig);
   } catch (e) {
     var m = String(e && e.message || e || '');
     var hex = m.match(/custom program error: 0x([0-9a-f]+)/i);
     var ex = !window.Chain ? '' : hex ? Chain.explain({ err: { InstructionError: [0, { Custom: parseInt(hex[1], 16) }] } }) : Chain.explain(e && e.transactionError ? { err: e.transactionError } : m);
     var link = e && e.signature ? explorer('tx', e.signature) : null;
-    if (e && e.problems) status('Stopped before building: <b>' + esc(m) + '</b>.');
+    if (e && e.files) status('The coin’s image and words could not be stored, so the launch was not sent: <b>' + esc(m) + '</b>.');
+    else if (e && e.problems) status('Stopped before building: <b>' + esc(m) + '</b>.');
     else if (/reject|denied|declin|cancel/i.test(m)) status('You declined in the wallet. Nothing was sent.');
     else if (m === 'timeout') status(N.Place + ' did not answer in time. Nothing was sent; try again.');
     // sent, and then the node stopped answering: the coin may be there, and launching again would make another
@@ -1211,22 +1317,26 @@ async function go() {
     else status('It did not go through: <b>' + esc(ex && ex !== 'The transaction would fail' ? ex : m.slice(0, 160)) + '</b>.' + (link ? ' <a href="' + link + '" target="_blank" rel="noopener">The transaction ↗</a>' : ''));
     if (check) window.__lastCheck = { ok: false, error: m.slice(0, 200) };
   } finally {
-    busy = false; if (!launched) renderGate();
+    busy = false; lock(); if (!launched) renderGate();
   }
 }
 
-var FIELDS = [iName, iSym, iUri, iBuy, iV, iM, iFee];
+var FIELDS = [iName, iSym, iDesc, iWeb, iX, iTg, iBuy, iV, iM, iFee];
+// while a launch is on its way, and once it is live, what is on the page is what the coin carries: nothing can be typed
+function shut() { return busy || !!launched; }
+function lock() { FIELDS.forEach(function (el) { el.readOnly = shut(); }); markPresets(); renderSettings(); paintOpens(); paintImage(); }
 /* the opening batch: none, or a window in which SOL goes into seats and all of it buys at once at the close */
 var OPENS = [0, 120, 300, 600, 900];
 function paintOpens() {
-  Array.prototype.forEach.call(document.querySelectorAll('#opens [data-open]'), function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-open') === F.opening)); b.disabled = !!launched; });
+  Array.prototype.forEach.call(document.querySelectorAll('#opens [data-open]'), function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-open') === F.opening)); b.disabled = shut(); });
+  setText('#openNow', F.opening ? F.opening / 60 + ' min' : 'none');
   setMsg('#mOpen', F.opening
     ? 'For ' + F.opening / 60 + ' minutes after the launch nobody can buy. SOL goes into seats instead, one per wallet, until the last minute, and can come back out until the window closes. Then anyone settles it: all of it buys at once, so every seat pays the same price, yours too. Right after the settle the price is above the batch’s average before its fee, so whoever sells first gets more. Selling is never blocked; there is just nothing to sell before then.'
-    : 'None: the coin trades from its first second.');
+    : 'The coin trades from its first second.');
 }
 $('#opens').addEventListener('click', function (e) {
   var b = e.target.closest('[data-open]');
-  if (!b || launched || busy) return;
+  if (!b || shut()) return;
   F.opening = +b.getAttribute('data-open'); paintOpens(); onInput();
 });
 function batchLine(opensAt) {
@@ -1235,8 +1345,7 @@ function batchLine(opensAt) {
 function success(built, sig) {
   var mint = built.mint.toBase58(), poolKey = built.pool.toBase58();
   launched = { mint: mint, pool: poolKey, sig: sig };
-  FIELDS.forEach(function (el) { el.readOnly = true; });
-  markPresets(); renderSettings(); paintOpens();
+  lock();
   $('#act').hidden = true;
   $('#done').hidden = false;
   var mx = explorer('address', mint), px = explorer('address', poolKey), tx = explorer('tx', sig);
@@ -1264,11 +1373,11 @@ function success(built, sig) {
 }
 $('#again').addEventListener('click', function () {
   launched = null; pool = null;
-  FIELDS.forEach(function (el) { el.readOnly = false; }); paintOpens();
-  [iName, iSym, iUri, iBuy].forEach(function (el) { el.value = ''; });   // the settings stay as they were
+  lock(); dropImage(); if (FILES.ready) setMsg('#mPic', '');
+  [iName, iSym, iDesc, iWeb, iX, iTg, iBuy].forEach(function (el) { el.value = ''; });   // the settings stay as they were
   $('#done').hidden = true; $('#act').hidden = false;
   var k = $('#kick'); k.textContent = 'new coin · preview'; k.classList.remove('live');
-  metaFor = ''; status(''); onInput(true); iName.focus(); loadUsd();
+  status(''); onInput(true); iName.focus(); loadUsd();
   try { window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); } catch (e) {}
 });
 
@@ -1331,37 +1440,16 @@ function priceMoved() {
   if (!goSaid && (UNIT !== was || SET.ok !== ok)) schedulePre();
 }
 
-/* ================= sizes: whole device pixels for the hole, the tiles and the marks ================= */
-var tileUrl = BH.starTile(128), skyEl = $('#sky'), lastW = 0, lastH = 0;
+/* ================= sizes: whole device pixels for the hole and the marks ================= */
+var lastW = 0, lastH = 0;
 function viewH() { return Math.round((window.visualViewport && visualViewport.height) || innerHeight || document.documentElement.clientHeight); }
 function layout() {
-  var cw = document.documentElement.clientWidth, vh = viewH(), phone = cw < 760, col = $('#stageCol');
-  lastW = cw; lastH = vh; PHONE = phone;
-  // wide: the name, the hole and its numbers stay in one screen beside the form
-  var availW = col.clientWidth, availH = cw > 1000 ? vh - 40 - (col.offsetHeight - cv.offsetHeight) : 1e9;
-  PX = Math.max(2, Math.min(4, Math.floor(availW / HW), Math.floor(availH / HH)));
-  if (HW * PX > cw - 16) PX = BH.fitPx(cw - 24, HW);   // under 344 px wide: smaller than 2, in whole device pixels
-  var d = hole.size(PX), wide = phone ? '' : (HW * d) + 'px';
-  SHORT = phone || PX < 3;
-  $('#nums').style.maxWidth = $('#legend').style.maxWidth = wide;   // under the hole's two edges; a phone gives them the column
-  // the sky behind: the hole's own stars, tiled at its pixel, so the canvas has no edge; only behind the preview
-  skyEl.style.setProperty('--stars', 'url(' + tileUrl + ')'); skyEl.style.setProperty('--stars-size', 128 * BH.devPx(PX) + 'px');
-  var sr = skyEl.getBoundingClientRect(), cr = col.getBoundingClientRect();
-  if (cw > 1000) {                                    // beside the form: the preview's column, to the middle of the gap
-    var gap = parseFloat(getComputedStyle(col.parentNode).columnGap) || 0;
-    skyEl.style.setProperty('--sky-w', Math.round(cr.right - sr.left + gap / 2) + 'px');
-    skyEl.style.removeProperty('--sky-h'); skyEl.style.removeProperty('--sky-fade');
-  } else {                                            // above the form: they fade out under the preview
-    skyEl.style.removeProperty('--sky-w');
-    skyEl.style.setProperty('--sky-h', Math.round(cr.bottom - sr.top + 24) + 'px'); skyEl.style.setProperty('--sky-fade', '160px');
-  }
-  // each tile's still as large as its card allows, 3 css px a pixel at most
-  tiles.forEach(function (x) {
-    var c = x.cv.parentNode, cs = getComputedStyle(c), inner = c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    BH.fit(x.cv, Math.max(1, Math.min(3, Math.floor(inner / x.cv.width))));
-  });
+  var cw = document.documentElement.clientWidth, col = $('#stageCol');
+  lastW = cw; lastH = viewH();
+  PX = Math.min(cw > 1000 && lastH >= 760 ? 3 : 2, Math.floor(col.clientWidth / HW));
+  if (PX < 2) PX = BH.fitPx(col.clientWidth, HW);      // a phone: smaller than 2, in whole device pixels
+  hole.size(PX);
   BH.mark($('#sym'), 2); BH.mark($('#sym1'), 2);
-  renderLegend();                                     // its long or short words
 }
 // re-lay out when the width changes (a phone's address bar showing or hiding only changes the height: ignored there)
 var rz = 0;
@@ -1380,22 +1468,25 @@ try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(func
 })();
 
 /* ================= start ================= */
-[['name', iName], ['symbol', iSym], ['uri', iUri], ['first', iBuy]].forEach(function (p) { var x = params.get(p[0]); if (x != null) p[1].value = x.slice(0, 220); });
-(function () { var o = Number(params.get('open')); if (OPENS.indexOf(o) >= 0) F.opening = o; paintOpens(); })();   // ?open=300: a 5-minute batch
+[['name', iName], ['symbol', iSym], ['desc', iDesc], ['first', iBuy]].forEach(function (p) { var x = params.get(p[0]); if (x != null) p[1].value = unsplit(x.slice(0, 220)); });
+(function () { var o = Number(params.get('open')); if (OPENS.indexOf(o) >= 0) F.opening = o; $('#batch').open = !!F.opening; paintOpens(); })();   // ?open=300: a 5-minute batch
 (function () {
   var prog = window.NET && NET.program, link = $('#progLink');
   if (prog && NET.explorer) link.href = NET.explorer('address', prog);
   else { link.removeAttribute('href'); if (NOT_YET) $('#progPart').hidden = true; }   // no program on this cluster yet: no link to one
 })();
+$('#own').open = !ORIGIN;                             // numbers from the address, not a ready-made setting: shown
 BH.favicon();
 layout();
+paintImage();
 onInput(true);
+var asked = askFiles();
 setWho();
 loadTape();
 loadUsd();                                            // SOL until the price is in: the line under the market caps says so
 setInterval(function () { if (!document.hidden) loadUsd(); }, 60000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) loadUsd(); });
-loadConfig().then(function () {
+Promise.all([asked, loadConfig()]).then(function () {
   if (CHECK && params.get('run') === '1') setTimeout(function () { if (allowed()) go(); }, 300);
 });
 
@@ -1410,6 +1501,7 @@ window.__launch = {
   usd: function (x) { if (launched || busy) return UNIT; var u = readPrice({ usd: x }); byHand = true; USD = u; USD_FROM = u ? 'set by hand' : ''; USD_AT = Date.now(); USD_STATE = u ? 'ok' : 'none'; priceMoved(); return UNIT; },
   pool: function (p) { pool = p || null; renderPreview(true); return pool; },
   go: go,
+  image: takeImage,                                   // a File or a Blob, as if it had been picked
   freeze: function () { window.__frozen = true; hole.stop(); },
   perf: function () { return hole.perf(); },
   layout: layout,
@@ -1420,7 +1512,8 @@ window.__launch = {
       usd: { unit: UNIT, price: USD, from: USD_FROM, state: USD_STATE, fields: [iV.value, iM.value], bounds: [$('#bV').textContent, $('#bM').textContent], rate: $('#rate').textContent },
       good: settingsOut(SET.good),
       hole: { V: lk.V, M: lk.M, fee: lk.fee, G: lk.G, reach: lk.reach, rOut: hole.hole.rOut, jet: hole.hole.jet, shown: hole.shown, busy: hole.busy, graduated: hole.graduated, state: hole.state },
-      nums: { px: $('#nPx').textContent, grad: $('#nG').textContent, mcap: $('#nM').textContent, pool: $('#nP').textContent, off: $('#nums').classList.contains('off') },
+      nums: { open: $('#nV').textContent, mcap: $('#nM').textContent, grad: $('#nMx').textContent, off: $('#nums').classList.contains('off') },
+      files: { ready: FILES.ready, uri: F.uri, meta: F.meta, image: IMG.bytes ? IMG.bytes.length : 0, busy: IMG.busy, failed: IMG.failed },
       legend: $('#legend').textContent, buyMsg: $('#mBuy').textContent,
       presets: tiles.map(function (x) { return x.bt.getAttribute('aria-pressed'); }).join(''),
       px: PX, config: CFG.state, minFeeBps: minFee(), split: split(), hold: { text: holdText, disabled: hold.disabled }, gate: $('#gate').textContent, status: $('#status').textContent,

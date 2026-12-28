@@ -308,9 +308,9 @@ const Q = pageIn({
   "what a new price does": between(PAGE, "function priceMoved()", "/* ================= sizes"),
 }, {
   N: { say: (a) => a }, dry: 0,
-  iName: { value: "" }, iSym: { value: "" }, iUri: { value: "" }, iBuy: { value: "" }, metaFor: "", metaSeq: 0, metaBusy: false, metaTimer: 0,
+  iName: { value: "" }, iSym: { value: "" }, iBuy: { value: "" },
   v() { Q.readSettings(); return { ok: Q.SET.ok, reasons: [] }; },
-  renderPreview() {}, markPresets() {}, renderGets() {}, renderNeed() {}, renderGate() {}, paintPresets() {}, paintTape() {}, paintRate() {}, checkMeta() {},
+  renderPreview() {}, markPresets() {}, renderGets() {}, renderNeed() {}, renderGate() {}, paintPresets() {}, paintTape() {}, paintRate() {}, syncFiles() {},
   schedulePre() { Q.dry++; },
   document: { activeElement: null, querySelectorAll: (s) => (s === "[data-cur]" ? names : []) },
 }, ["onInput", "priceMoved"]);
